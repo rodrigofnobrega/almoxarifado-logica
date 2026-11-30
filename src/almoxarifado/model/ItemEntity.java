@@ -11,35 +11,42 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * Item de consumo com estoque em lotes. A quantidade só muda pelos métodos daqui, que mantêm:
- * <ul>
- *   <li>quantity == soma das quantidades dos lotes;</li>
- *   <li>todo lote tem quantidade > 0 e os lotes estão em ordem de validade (sem validade por último);</li>
- *   <li>0 <= reserved <= quantity (reservado = soma das solicitações pendentes do item);</li>
- *   <li>isAvailable() <=> quantity > 0;</li>
- *   <li>com frozen (inventário aberto), só release e adjustTo alteram o estoque.</li>
- * </ul>
+ * Item de consumo com estoque em lotes. A quantidade só muda pelos métodos daqui.
+ * Com frozen (inventário aberto), só release e adjustTo alteram o estoque.
  */
 public class ItemEntity {
-    private final long id;
+    private final /*@ spec_public @*/ long id;
     private String name;
     /** Código patrimonial; null quando o item não possui código. */
-    private Long assetCode;
-    private int quantity;
-    private int reserved;
-    private final List<LotEntity> lots = new ArrayList<>();
-    private int minimumStockLevel;
+    private /*@ nullable @*/ Long assetCode;
+    private /*@ spec_public @*/ int quantity;
+    private /*@ spec_public @*/ int reserved;
+    private final /*@ spec_public @*/ List<LotEntity> lots = new ArrayList<>();
+    private /*@ spec_public @*/ int minimumStockLevel;
     private String type;
-    private long unitCostCents;
+    private /*@ spec_public @*/ long unitCostCents;
     private boolean frozen;
-    private final LocalDateTime createdAt;
+    private final /*@ spec_public @*/ LocalDateTime createdAt;
     private LocalDateTime updatedAt;
-    private final UserEntity createdBy;
-    private RecordEntity lastRecord;
+    private final /*@ spec_public @*/ UserEntity createdBy;
+    private /*@ nullable @*/ RecordEntity lastRecord;
+
+    /*@ public invariant (\forall int i; 0 <= i && i < lots.size(); lots.get(i) != null && lots.get(i).quantity > 0);
+      @ public invariant quantity == (\sum int i; 0 <= i && i < lots.size(); lots.get(i).quantity);
+      @ public invariant (\forall int i; 0 < i && i < lots.size();
+      @                      !expiresBefore(lots.get(i).expiresAt, lots.get(i - 1).expiresAt));
+      @ public invariant 0 <= reserved && reserved <= quantity;
+      @ public invariant getFreeQuantity() == quantity - reserved;
+      @ public invariant isAvailable() <==> quantity > 0;
+      @ public invariant minimumStockLevel >= 0 && unitCostCents >= 0;
+      @ public constraint id == \old(id) && createdAt == \old(createdAt) && createdBy == \old(createdBy);
+      @*/
 
     /** Nasce sem estoque; a entrada é feita com addLot. */
-    public ItemEntity(long id, String name, Long assetCode, int minimumStockLevel, String type, long unitCostCents,
-                      UserEntity createdBy) {
+    //@ requires minimumStockLevel >= 0 && unitCostCents >= 0;
+    //@ ensures this.id == id && this.createdBy == createdBy && quantity == 0 && reserved == 0 && lots.isEmpty();
+    public ItemEntity(long id, String name, /*@ nullable @*/ Long assetCode, int minimumStockLevel, String type,
+                      long unitCostCents, UserEntity createdBy) {
         this.id = id;
         this.name = name;
         this.assetCode = assetCode;
@@ -54,7 +61,7 @@ public class ItemEntity {
     // --- estoque ---
 
     /** Entrada: insere o lote na posição FEFO (depois dos lotes que vencem no mesmo dia ou antes). */
-    public void addLot(int amount, LocalDate expiresAt) {
+    public void addLot(int amount, /*@ nullable @*/ LocalDate expiresAt) {
         requireNotFrozen();
         if (amount <= 0) {
             throw new OperationErrorException("Quantidade deve ser positiva.");
@@ -130,9 +137,14 @@ public class ItemEntity {
         }
     }
 
-    private void insertLot(int amount, LocalDate expiresAt) {
+    //@ requires amount > 0;
+    //@ ensures quantity == \old(quantity) + amount && lots.size() == \old(lots.size()) + 1;
+    private void insertLot(int amount, /*@ nullable @*/ LocalDate expiresAt) {
         int newQuantity = Math.addExact(quantity, amount); // estoura antes de mexer na lista
         int i = 0;
+        //@ maintaining 0 <= i && i <= lots.size();
+        //@ maintaining (\forall int k; 0 <= k && k < i; !expiresBefore(expiresAt, lots.get(k).expiresAt));
+        //@ decreasing lots.size() - i;
         while (i < lots.size() && !expiresBefore(expiresAt, lots.get(i).getExpiresAt())) {
             i++;
         }
@@ -140,23 +152,33 @@ public class ItemEntity {
         quantity = newQuantity;
     }
 
-    /** Requer 0 < amount <= quantity; tira dos primeiros lotes (os que vencem antes). */
+    /** Tira dos primeiros lotes (os que vencem antes). */
+    //@ requires 0 < amount && amount <= quantity - reserved;
+    //@ ensures quantity == \old(quantity) - amount;
     private void takeFefo(int amount) {
         int remaining = amount;
+        //@ maintaining 0 <= remaining && remaining <= quantity - reserved;
+        //@ maintaining quantity == \old(quantity) - (amount - remaining);
+        //@ maintaining quantity == (\sum int i; 0 <= i && i < lots.size(); lots.get(i).quantity);
+        //@ maintaining (\forall int i; 0 <= i && i < lots.size(); lots.get(i) != null && lots.get(i).quantity > 0);
+        //@ decreasing remaining;
         while (remaining > 0) {
             LotEntity first = lots.get(0);
             int taken = Math.min(first.getQuantity(), remaining);
-            first.decrease(taken);
-            if (first.getQuantity() == 0) {
+            if (taken == first.getQuantity()) {
                 lots.remove(0);
+            } else {
+                first.decrease(taken);
             }
+            quantity -= taken;
             remaining -= taken;
         }
-        quantity -= amount;
     }
 
     /** a vence estritamente antes de b; null = nunca vence. */
-    private static boolean expiresBefore(LocalDate a, LocalDate b) {
+    //@ ensures a == null ==> !\result;
+    //@ ensures a != null && b == null ==> \result;
+    private static /*@ pure @*/ boolean expiresBefore(/*@ nullable @*/ LocalDate a, /*@ nullable @*/ LocalDate b) {
         if (a == null) {
             return false;
         }
@@ -185,34 +207,37 @@ public class ItemEntity {
 
     // --- acesso ---
 
-    public long getId() { return id; }
+    public /*@ pure @*/ long getId() { return id; }
 
     public String getName() { return name; }
 
     public void setName(String name) { this.name = name; }
 
-    public Long getAssetCode() { return assetCode; }
+    public /*@ pure nullable @*/ Long getAssetCode() { return assetCode; }
 
-    public void setAssetCode(Long assetCode) { this.assetCode = assetCode; }
+    public void setAssetCode(/*@ nullable @*/ Long assetCode) { this.assetCode = assetCode; }
 
-    public int getQuantity() { return quantity; }
+    public /*@ pure @*/ int getQuantity() { return quantity; }
 
-    public int getReserved() { return reserved; }
+    public /*@ pure @*/ int getReserved() { return reserved; }
 
-    public int getFreeQuantity() { return quantity - reserved; }
+    //@ ensures \result == quantity - reserved;
+    public /*@ pure helper @*/ int getFreeQuantity() { return quantity - reserved; }
 
     public List<LotEntity> getLots() { return Collections.unmodifiableList(lots); }
 
-    public int getMinimumStockLevel() { return minimumStockLevel; }
+    public /*@ pure @*/ int getMinimumStockLevel() { return minimumStockLevel; }
 
+    //@ requires minimumStockLevel >= 0;
     public void setMinimumStockLevel(int minimumStockLevel) { this.minimumStockLevel = minimumStockLevel; }
 
     public String getType() { return type; }
 
     public void setType(String type) { this.type = type; }
 
-    public long getUnitCostCents() { return unitCostCents; }
+    public /*@ pure @*/ long getUnitCostCents() { return unitCostCents; }
 
+    //@ requires unitCostCents >= 0;
     public void setUnitCostCents(long unitCostCents) { this.unitCostCents = unitCostCents; }
 
     public boolean isFrozen() { return frozen; }
@@ -223,13 +248,14 @@ public class ItemEntity {
 
     public void setUpdatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; }
 
-    public boolean isAvailable() { return quantity > 0; }
+    //@ ensures \result <==> quantity > 0;
+    public /*@ pure helper @*/ boolean isAvailable() { return quantity > 0; }
 
     public UserEntity getCreatedBy() { return createdBy; }
 
-    public RecordEntity getLastRecord() { return lastRecord; }
+    public /*@ pure nullable @*/ RecordEntity getLastRecord() { return lastRecord; }
 
-    public void setLastRecord(RecordEntity lastRecord) { this.lastRecord = lastRecord; }
+    public void setLastRecord(/*@ nullable @*/ RecordEntity lastRecord) { this.lastRecord = lastRecord; }
 
     @Override
     public String toString() {
