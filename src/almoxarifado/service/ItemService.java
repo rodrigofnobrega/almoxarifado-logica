@@ -1,13 +1,12 @@
 package almoxarifado.service;
 
 import almoxarifado.exception.EntityNotFoundException;
-import almoxarifado.exception.ItemNotActiveException;
-import almoxarifado.exception.NotAvailableQuantityException;
 import almoxarifado.exception.OperationErrorException;
 import almoxarifado.model.ItemEntity;
 import almoxarifado.model.RecordEntity;
 import almoxarifado.model.UserEntity;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -52,35 +51,35 @@ public class ItemService {
     }
 
     /**
-     * Cadastra um item. Se já existir item com o mesmo código patrimonial (ou, sem código, com o mesmo nome),
-     * a quantidade é somada ao existente. Mesmo código com nome diferente é rejeitado.
+     * Cadastra um item ou dá entrada de um novo lote. Se já existir item com o mesmo código patrimonial (ou, sem código,
+     * com o mesmo nome), o lote entra no existente (custo e mínimo atuais são mantidos). Mesmo código com nome
+     * diferente é rejeitado.
      */
     public ItemEntity createItem(String name, int quantity, int minimumStockLevel, String type, Long assetCode,
-                                 UserEntity createdBy) {
+                                 long unitCostCents, LocalDate expiresAt, UserEntity createdBy) {
         if (name == null || name.isBlank() || type == null || type.isBlank()) {
             throw new OperationErrorException("Nome e tipo do item não podem ser vazios.");
         }
         if (quantity <= 0) {
             throw new OperationErrorException("Quantidade deve ser positiva.");
         }
-        if (minimumStockLevel < 0 || (assetCode != null && assetCode < 0)) {
-            throw new OperationErrorException("Estoque mínimo e código patrimonial não podem ser negativos.");
+        if (minimumStockLevel < 0 || unitCostCents < 0 || (assetCode != null && assetCode < 0)) {
+            throw new OperationErrorException("Estoque mínimo, custo e código patrimonial não podem ser negativos.");
         }
 
         ItemEntity item = assetCode != null ? findByCodeOrNull(assetCode) : findByNameOrNull(name);
 
-        if (item != null) {
+        if (item == null) {
+            item = new ItemEntity(nextId++, name, assetCode, minimumStockLevel, type, unitCostCents, createdBy);
+            item.addLot(quantity, expiresAt);
+            items.add(item);
+        } else {
             if (assetCode != null && !name.equalsIgnoreCase(item.getName())) {
                 throw new OperationErrorException("Encontrado outro item com nome diferente e mesmo código patrimonial.");
             }
-            increaseQuantity(item, quantity);
+            item.addLot(quantity, expiresAt);
             item.setUpdatedAt(LocalDateTime.now());
-        } else {
-            item = new ItemEntity(nextId++, name, assetCode, quantity, minimumStockLevel, type, createdBy);
-            items.add(item);
         }
-
-        item.setAvailable(true);
         return item;
     }
 
@@ -88,13 +87,13 @@ public class ItemService {
         item.setLastRecord(record);
     }
 
-    /** Campos null não são alterados. */
+    /** Campos null não são alterados. A quantidade só muda por entrada, consumo, exclusão ou inventário. */
     public ItemEntity updateItem(long id, String name, String type, Long assetCode,
-                                 Integer minimumStockLevel, Integer quantity) {
+                                 Integer minimumStockLevel, Long unitCostCents) {
         ItemEntity item = findById(id);
 
         if ((assetCode != null && assetCode < 0) || (minimumStockLevel != null && minimumStockLevel < 0)
-                || (quantity != null && quantity < 0)) {
+                || (unitCostCents != null && unitCostCents < 0)) {
             throw new OperationErrorException("Valores numéricos não podem ser negativos.");
         }
         if (assetCode != null) {
@@ -116,8 +115,8 @@ public class ItemService {
         if (minimumStockLevel != null) {
             item.setMinimumStockLevel(minimumStockLevel);
         }
-        if (quantity != null) {
-            item.setQuantity(quantity);
+        if (unitCostCents != null) {
+            item.setUnitCostCents(unitCostCents);
         }
 
         item.setUpdatedAt(LocalDateTime.now());
@@ -125,24 +124,21 @@ public class ItemService {
     }
 
     /**
-     * Consome quantity unidades do item; ao chegar a zero o item fica indisponível.
+     * Consome quantity unidades do item por FEFO: das livres, ou das reservadas quando fromReservation.
      *
      * @return true se deve ser emitido o aviso de estoque baixo: só quando o consumo faz a quantidade
      *         cair até o estoque mínimo. Se já estava no mínimo ou abaixo, o aviso não se repete.
      */
-    public boolean deleteOrConsumeItem(long id, int quantity) {
+    public boolean deleteOrConsumeItem(long id, int quantity, boolean fromReservation) {
         ItemEntity item = findById(id);
-
-        if (!item.isAvailable()) {
-            throw new ItemNotActiveException();
-        }
-        if (quantity > item.getQuantity()) {
-            throw new NotAvailableQuantityException("Quantidade de itens disponiveis insuficientes.");
-        }
 
         boolean wasAboveMinimum = item.getQuantity() > item.getMinimumStockLevel();
 
-        decreaseQuantity(item, quantity);
+        if (fromReservation) {
+            item.consumeReserved(quantity);
+        } else {
+            item.consume(quantity);
+        }
 
         return wasAboveMinimum && isLowStock(item);
     }
@@ -162,6 +158,20 @@ public class ItemService {
         return item.getQuantity() <= item.getMinimumStockLevel();
     }
 
+    /** Itens com algum lote vencendo até limit (inclusive). Basta olhar o primeiro lote: estão em ordem FEFO. */
+    public List<ItemEntity> findWithLotsExpiringUntil(LocalDate limit) {
+        List<ItemEntity> result = new ArrayList<>();
+        for (ItemEntity item : items) {
+            if (!item.getLots().isEmpty()) {
+                LocalDate first = item.getLots().get(0).getExpiresAt();
+                if (first != null && !first.isAfter(limit)) {
+                    result.add(item);
+                }
+            }
+        }
+        return result;
+    }
+
     public int count() {
         return items.size();
     }
@@ -169,32 +179,9 @@ public class ItemService {
     public long sumAvailableItemsQuantity() {
         long total = 0;
         for (ItemEntity item : items) {
-            if (item.isAvailable()) {
-                total += item.getQuantity();
-            }
+            total += item.getQuantity();
         }
         return total;
-    }
-
-    private void increaseQuantity(ItemEntity item, int quantity) {
-        if (quantity <= 0) {
-            throw new OperationErrorException();
-        }
-        item.setQuantity(item.getQuantity() + quantity);
-        item.setAvailable(true);
-    }
-
-    private void decreaseQuantity(ItemEntity item, int quantity) {
-        if (quantity <= 0) {
-            throw new OperationErrorException();
-        }
-        if (quantity > item.getQuantity()) {
-            throw new OperationErrorException("Não há itens disponiveis suficientes para realizar a exclusão.");
-        }
-        item.setQuantity(item.getQuantity() - quantity);
-        if (item.getQuantity() == 0) {
-            item.setAvailable(false);
-        }
     }
 
     private ItemEntity findByNameOrNull(String name) {

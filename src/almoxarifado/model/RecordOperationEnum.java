@@ -3,5 +3,7 @@ package almoxarifado.model;
 public enum RecordOperationEnum {
     CADASTRO,
     CONSUMO,
-    EXCLUSAO
+    EXCLUSAO,
+    AJUSTE_ENTRADA,
+    AJUSTE_SAIDA
 }
