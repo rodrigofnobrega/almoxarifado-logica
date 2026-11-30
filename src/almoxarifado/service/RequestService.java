@@ -9,6 +9,7 @@ import almoxarifado.model.RequestEntity;
 import almoxarifado.model.RequestStatusEnum;
 import almoxarifado.model.UserEntity;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -18,13 +19,18 @@ public class RequestService {
     private long nextId = 1;
     private final ItemService itemService;
     private final OperationService operationService;
+    private final LoanService loanService;
 
-    public RequestService(ItemService itemService, OperationService operationService) {
+    public RequestService(ItemService itemService, OperationService operationService, LoanService loanService) {
         this.itemService = itemService;
         this.operationService = operationService;
+        this.loanService = loanService;
     }
 
-    /** Toda solicitação nasce PENDENTE. */
+    /**
+     * Toda solicitação nasce PENDENTE e reserva a quantidade pedida; por isso só é criada se houver unidades livres.
+     * Usuário com empréstimo em atraso não pode solicitar.
+     */
     public RequestEntity create(UserEntity user, long itemId, int quantity, String description) {
         if (quantity <= 0) {
             throw new OperationErrorException("Quantidade deve ser positiva.");
@@ -32,7 +38,11 @@ public class RequestService {
         if (description == null || description.isBlank()) {
             throw new OperationErrorException("Descrição não pode ser vazia.");
         }
+        if (loanService.hasOverdueLoan(user, LocalDate.now())) {
+            throw new UnauthorizedAccessException("Usuário possui empréstimo em atraso; devolva o bem antes de solicitar.");
+        }
         ItemEntity item = itemService.findById(itemId);
+        item.reserve(quantity);
 
         RequestEntity request = new RequestEntity(nextId++, RequestStatusEnum.PENDENTE, description, quantity,
                 user, item);
@@ -42,7 +52,7 @@ public class RequestService {
     }
 
     /**
-     * Aceitar consome o item do estoque; se o consumo falhar, a solicitação continua PENDENTE.
+     * Aceitar consome as unidades reservadas; se o consumo falhar (ex.: item em inventário), continua PENDENTE.
      *
      * @return true se o consumo gerou aviso de estoque baixo.
      */
@@ -51,7 +61,7 @@ public class RequestService {
 
         validateRequestStatus(request, RequestStatusEnum.ACEITO);
 
-        boolean lowStockAlert = operationService.toConsume(request.getUser(), request.getItem().getId(),
+        boolean lowStockAlert = operationService.toConsumeReserved(request.getUser(), request.getItem().getId(),
                 request.getQuantity());
 
         updateRequest(request, RequestStatusEnum.ACEITO, adminComment, admin);
@@ -63,12 +73,14 @@ public class RequestService {
         RequestEntity request = findById(id, admin);
 
         updateRequest(request, RequestStatusEnum.RECUSADO, adminComment, admin);
+        request.getItem().release(request.getQuantity());
     }
 
     public void cancel(long id, UserEntity user) {
         RequestEntity request = findById(id, user);
 
         updateRequest(request, RequestStatusEnum.CANCELADO, null, null);
+        request.getItem().release(request.getQuantity());
     }
 
     /** Administrador vê todas; usuário comum vê apenas as suas. */
