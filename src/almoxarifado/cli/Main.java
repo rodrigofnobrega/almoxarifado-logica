@@ -1,12 +1,17 @@
 package almoxarifado.cli;
 
+import almoxarifado.model.AssetStatusEnum;
 import almoxarifado.model.ItemEntity;
 import almoxarifado.model.RecordEntity;
 import almoxarifado.model.RequestEntity;
 import almoxarifado.model.RequestStatusEnum;
 import almoxarifado.model.Role;
 import almoxarifado.model.UserEntity;
+import almoxarifado.service.AbcCurve;
+import almoxarifado.service.InventoryService;
 import almoxarifado.service.ItemService;
+import almoxarifado.service.KitService;
+import almoxarifado.service.LoanService;
 import almoxarifado.service.OperationService;
 import almoxarifado.service.RecordService;
 import almoxarifado.service.RequestService;
@@ -15,7 +20,9 @@ import almoxarifado.service.UserService;
 import java.io.FileOutputStream;
 import java.io.FileDescriptor;
 import java.io.PrintStream;
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Scanner;
 
@@ -29,7 +36,10 @@ public class Main {
     private final ItemService itemService = new ItemService();
     private final RecordService recordService = new RecordService();
     private final OperationService operationService = new OperationService(itemService, recordService);
-    private final RequestService requestService = new RequestService(itemService, operationService);
+    private final LoanService loanService = new LoanService();
+    private final RequestService requestService = new RequestService(itemService, operationService, loanService);
+    private final KitService kitService = new KitService(itemService, operationService);
+    private final InventoryService inventoryService = new InventoryService(itemService, operationService);
 
     private UserEntity currentUser;
 
@@ -103,13 +113,23 @@ public class Main {
         System.out.println(" 1) Listar itens          2) Ver item             3) Nova solicitação");
         System.out.println(" 4) Listar solicitações   5) Solicitações por status");
         System.out.println(" 6) Cancelar solicitação  7) Alterar nome         8) Alterar senha");
+        System.out.println(" 9) Meus empréstimos");
         if (currentUser.isAdmin()) {
             System.out.println("--- administrador ---");
             System.out.println("10) Cadastrar item (entrada)  11) Consumir item     12) Excluir item");
             System.out.println("13) Atualizar item            14) Estoque mínimo    15) Aceitar solicitação");
             System.out.println("16) Recusar solicitação       17) Listar registros  18) Registros de um item");
             System.out.println("19) Listar usuários           20) Ativar usuário    21) Desativar usuário");
-            System.out.println("22) Alterar perfil            23) Resumo");
+            System.out.println("22) Alterar perfil            23) Resumo            24) Lotes vencendo");
+            System.out.println("25) Curva ABC");
+            System.out.println("--- patrimônio ---");
+            System.out.println("30) Cadastrar bem             31) Listar bens       32) Emprestar bem");
+            System.out.println("33) Devolver bem              34) Status do bem     35) Empréstimos atrasados");
+            System.out.println("--- kits ---");
+            System.out.println("40) Criar kit                 41) Listar kits       42) Entregar kit");
+            System.out.println("--- inventário ---");
+            System.out.println("50) Abrir contagem            51) Fechar contagem   52) Aprovar contagem");
+            System.out.println("53) Rejeitar contagem         54) Listar contagens");
         }
         System.out.println(" 0) Sair da conta");
         return prompt("> ");
@@ -125,6 +145,9 @@ public class Main {
             case "2" -> {
                 ItemEntity item = itemService.findById(readLong("Id do item: "));
                 System.out.println(item);
+                for (var lot : item.getLots()) {
+                    System.out.println("  lote: " + lot + (lot.isExpired(LocalDate.now()) ? " (VENCIDO)" : ""));
+                }
                 System.out.println("  criado por " + item.getCreatedBy().getEmail() + " em "
                         + item.getCreatedAt().withNano(0) + ", último registro: " + item.getLastRecord());
             }
@@ -149,10 +172,13 @@ public class Main {
                         prompt("Confirme a nova senha: "), currentUser.getId());
                 System.out.println("Senha atualizada.");
             }
+            case "9" -> print(loanService.findByUser(currentUser));
             case "10" -> {
                 RecordEntity record = operationService.toRegister(prompt("Nome: "), readInt("Quantidade: "),
                         readInt("Estoque mínimo: "), prompt("Tipo unitário (ex.: unidade, caixa): "),
-                        readOptionalLong("Código patrimonial (vazio = sem código): "), currentUser);
+                        readOptionalLong("Código patrimonial (vazio = sem código): "),
+                        readCents("Custo unitário em R$ (ex.: 12,50): "),
+                        readOptionalDate("Validade do lote AAAA-MM-DD (vazio = sem validade): "), currentUser);
                 System.out.println("Registro: " + record);
             }
             case "11" -> {
@@ -168,7 +194,7 @@ public class Main {
                 System.out.println("(deixe vazio para não alterar)");
                 ItemEntity item = itemService.updateItem(id, prompt("Nome: "), prompt("Tipo: "),
                         readOptionalLong("Código patrimonial: "), readOptionalInt("Estoque mínimo: "),
-                        readOptionalInt("Quantidade: "));
+                        readOptionalCents("Custo unitário em R$: "));
                 System.out.println("Atualizado: " + item);
             }
             case "14" -> {
@@ -211,6 +237,81 @@ public class Main {
                 System.out.println("Unidades disponíveis:   " + itemService.sumAvailableItemsQuantity());
                 System.out.println("Usuários:               " + userService.count());
             }
+            case "24" -> {
+                int days = readInt("Vencendo em até quantos dias? ");
+                for (ItemEntity item : itemService.findWithLotsExpiringUntil(LocalDate.now().plusDays(days))) {
+                    System.out.println(item);
+                    for (var lot : item.getLots()) {
+                        System.out.println("  lote: " + lot + (lot.isExpired(LocalDate.now()) ? " (VENCIDO)" : ""));
+                    }
+                }
+            }
+            case "25" -> {
+                for (AbcCurve.Row row : AbcCurve.report(itemService.findAllItems(null), recordService.findAll(null))) {
+                    System.out.println(row.curveClass() + "  " + money(row.consumedValueCents()) + "  " + row.item().getName());
+                }
+            }
+            case "30" -> System.out.println("Bem cadastrado: "
+                    + loanService.registerAsset(prompt("Nome: "), readLong("Tombamento: ")));
+            case "31" -> print(loanService.findAllAssets(prompt("Buscar (vazio = todos): ")));
+            case "32" -> {
+                long assetId = readLong("Id do bem: ");
+                UserEntity user = userService.findByEmail(prompt("E-mail de quem vai pegar: "));
+                System.out.println("Empréstimo: " + loanService.lend(assetId, user,
+                        readInt("Prazo em dias (1-" + LoanService.MAX_LOAN_DAYS + "): "), LocalDate.now(), currentUser));
+            }
+            case "33" -> {
+                var loan = loanService.giveBack(readLong("Id do bem: "), LocalDate.now());
+                System.out.println("Devolvido" + (loan.wasReturnedLate() ? " COM ATRASO" : "") + ": " + loan);
+            }
+            case "34" -> {
+                loanService.changeAssetStatus(readLong("Id do bem: "),
+                        AssetStatusEnum.valueOf(prompt("Novo status (DISPONIVEL/EM_MANUTENCAO/BAIXADO): ").toUpperCase()));
+                System.out.println("Status atualizado.");
+            }
+            case "35" -> print(loanService.findOverdue(LocalDate.now()));
+            case "40" -> {
+                String name = prompt("Nome do kit: ");
+                String[] parts = prompt("Itens como id:qtd separados por vírgula (ex.: 1:2, 3:1): ").split(",");
+                long[] itemIds = new long[parts.length];
+                int[] quantities = new int[parts.length];
+                for (int i = 0; i < parts.length; i++) {
+                    String[] pair = parts[i].trim().split(":");
+                    if (pair.length != 2) {
+                        throw new IllegalArgumentException();
+                    }
+                    itemIds[i] = Long.parseLong(pair[0].trim());
+                    quantities[i] = Integer.parseInt(pair[1].trim());
+                }
+                System.out.println("Kit criado: " + kitService.create(name, itemIds, quantities));
+            }
+            case "41" -> print(kitService.findAll());
+            case "42" -> {
+                List<ItemEntity> lowStock = kitService.deliver(readLong("Id do kit: "),
+                        readInt("Quantos kits: "), currentUser);
+                System.out.println("Kit entregue.");
+                for (ItemEntity item : lowStock) {
+                    printLowStockAlert(item, true);
+                }
+            }
+            case "50" -> System.out.println("Contagem aberta (item congelado): "
+                    + inventoryService.open(readLong("Id do item: "), currentUser));
+            case "51" -> {
+                boolean applied = inventoryService.close(readLong("Id da contagem: "), readInt("Quantidade contada: "),
+                        readOptional("Justificativa (obrigatória se divergir mais de "
+                                + InventoryService.TOLERANCE_PERCENT + "%): "), currentUser);
+                System.out.println(applied ? "Contagem concluída e estoque ajustado."
+                        : "Divergência alta: aguardando aprovação de outro administrador.");
+            }
+            case "52" -> {
+                inventoryService.approve(readLong("Id da contagem: "), currentUser);
+                System.out.println("Contagem aprovada e estoque ajustado.");
+            }
+            case "53" -> {
+                inventoryService.reject(readLong("Id da contagem: "), currentUser);
+                System.out.println("Contagem rejeitada; item liberado sem ajuste.");
+            }
+            case "54" -> print(inventoryService.findAll());
             case "0" -> {
                 System.out.println("Até logo, " + currentUser.getName() + ".");
                 currentUser = null;
@@ -247,6 +348,25 @@ public class Main {
     private Long readOptionalLong(String label) {
         String value = readOptional(label);
         return value == null ? null : Long.valueOf(value);
+    }
+
+    /** "12,50" ou "12.50" -> 1250 centavos. */
+    private long readCents(String label) {
+        return new BigDecimal(prompt(label).replace(',', '.')).movePointRight(2).longValueExact();
+    }
+
+    private Long readOptionalCents(String label) {
+        String value = readOptional(label);
+        return value == null ? null : new BigDecimal(value.replace(',', '.')).movePointRight(2).longValueExact();
+    }
+
+    private LocalDate readOptionalDate(String label) {
+        String value = readOptional(label);
+        return value == null ? null : LocalDate.parse(value);
+    }
+
+    private static String money(long cents) {
+        return String.format("R$ %d,%02d", cents / 100, cents % 100);
     }
 
     private static void printLowStockAlert(ItemEntity item, boolean alert) {
