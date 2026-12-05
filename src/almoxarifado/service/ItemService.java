@@ -158,7 +158,8 @@ public class ItemService {
         return isLowStock(item);
     }
 
-    public boolean isLowStock(ItemEntity item) {
+    //@ ensures \result <==> item.getQuantity() <= item.getMinimumStockLevel();
+    public /*@ pure @*/ boolean isLowStock(ItemEntity item) {
         return item.getQuantity() <= item.getMinimumStockLevel();
     }
 

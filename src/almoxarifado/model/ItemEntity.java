@@ -40,11 +40,11 @@ public class ItemEntity {
 
     public void setAssetCode(Long assetCode) { this.assetCode = assetCode; }
 
-    public int getQuantity() { return quantity; }
+    public /*@ pure @*/ int getQuantity() { return quantity; }
 
     public void setQuantity(int quantity) { this.quantity = quantity; }
 
-    public int getMinimumStockLevel() { return minimumStockLevel; }
+    public /*@ pure @*/ int getMinimumStockLevel() { return minimumStockLevel; }
 
     public void setMinimumStockLevel(int minimumStockLevel) { this.minimumStockLevel = minimumStockLevel; }
 
