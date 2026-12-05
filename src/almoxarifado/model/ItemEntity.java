@@ -5,8 +5,12 @@ import java.time.LocalDateTime;
 public class ItemEntity {
     private final long id;
     private String name;
-    /** Código patrimonial; null quando o item não possui código. */
-    private Long assetCode;
+    /*
+     * Código patrimonial guardado como long + flag em vez de Long: com um campo Long e um enum alcançável
+     * (UserEntity.role), o ESC do OpenJML 21.0.29 gera axiomas contraditórios e "prova" qualquer contrato.
+     */
+    private long assetCode;
+    private boolean hasAssetCode;
     private int quantity;
     private int minimumStockLevel;
     private String type;
@@ -20,7 +24,7 @@ public class ItemEntity {
                       String type, UserEntity createdBy) {
         this.id = id;
         this.name = name;
-        this.assetCode = assetCode;
+        setAssetCode(assetCode);
         this.quantity = quantity;
         this.minimumStockLevel = minimumStockLevel;
         this.type = type;
@@ -36,9 +40,12 @@ public class ItemEntity {
 
     public void setName(String name) { this.name = name; }
 
-    public Long getAssetCode() { return assetCode; }
+    public Long getAssetCode() { return hasAssetCode ? assetCode : null; }
 
-    public void setAssetCode(Long assetCode) { this.assetCode = assetCode; }
+    public void setAssetCode(Long assetCode) {
+        this.hasAssetCode = assetCode != null;
+        this.assetCode = hasAssetCode ? assetCode : 0;
+    }
 
     public /*@ pure @*/ int getQuantity() { return quantity; }
 
@@ -71,7 +78,7 @@ public class ItemEntity {
     @Override
     public String toString() {
         return "#" + id + " " + name
-                + (assetCode != null ? " [patrimônio " + assetCode + "]" : "")
+                + (hasAssetCode ? " [patrimônio " + assetCode + "]" : "")
                 + " qtd=" + quantity + " " + type
                 + " min=" + minimumStockLevel
                 + (available ? "" : " (indisponível)");
