@@ -163,7 +163,6 @@ public class ItemService {
         return item.getQuantity() <= item.getMinimumStockLevel();
     }
 
-
     //@ requires items != null;
     //@ ensures \result == items.size();
     public /*@ pure @*/ int count() {
@@ -179,7 +178,19 @@ public class ItemService {
         }
         return total;
     }
-    
+
+    /*@
+    @private normal_behavior
+    @   requires quantity > 0;
+    @   requires quantity < Integer.MAX_VALUE - item.getQuantity();
+    @   assignable item.quantity, item.available;
+    @   ensures item.getQuantity() == \old(item.getQuantity()) + quantity;
+    @   ensures item.isAvailable() == true;
+    @also private exceptional_behavior
+    @   requires quantity <= 0;
+    @   assignable \nothing;
+    @   signals_only OperationErrorException;
+    @*/
     private void increaseQuantity(ItemEntity item, int quantity) {
         if (quantity <= 0) {
             throw new OperationErrorException();

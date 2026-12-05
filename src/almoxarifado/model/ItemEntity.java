@@ -11,12 +11,12 @@ public class ItemEntity {
      */
     private long assetCode;
     private boolean hasAssetCode;
-    private int quantity;
+    private /*@ spec_public @*/ int quantity;
     private int minimumStockLevel;
     private String type;
     private final LocalDateTime createdAt;
     private LocalDateTime updatedAt;
-    private boolean available;
+    private /*@ spec_public @*/ boolean available;
     private final UserEntity createdBy;
     private RecordEntity lastRecord;
 
@@ -47,8 +47,13 @@ public class ItemEntity {
         this.assetCode = hasAssetCode ? assetCode : 0;
     }
 
+    //@ public normal_behavior
+    //@     ensures \result == quantity;
     public /*@ pure @*/ int getQuantity() { return quantity; }
 
+    //@ public normal_behavior
+    //@     assignable this.quantity;
+    //@     ensures this.quantity == quantity;
     public void setQuantity(int quantity) { this.quantity = quantity; }
 
     public /*@ pure @*/ int getMinimumStockLevel() { return minimumStockLevel; }
@@ -65,8 +70,13 @@ public class ItemEntity {
 
     public void setUpdatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; }
 
-    public boolean isAvailable() { return available; }
+    //@ public normal_behavior
+    //@     ensures \result == available;
+    public /*@ pure @*/ boolean isAvailable() { return available; }
 
+    //@ public normal_behavior
+    //@     assignable this.available;
+    //@     ensures this.available == available;
     public void setAvailable(boolean available) { this.available = available; }
 
     public UserEntity getCreatedBy() { return createdBy; }

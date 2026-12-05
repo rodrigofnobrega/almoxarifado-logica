@@ -1,7 +1,9 @@
 package almoxarifado.exception;
 
 public class OperationErrorException extends RuntimeException {
-    public OperationErrorException() {
+
+    //@ public normal_behavior
+    public /*@ pure @*/ OperationErrorException() {
         super("Erro ao realizar operação");
     }
 
