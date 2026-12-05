@@ -199,6 +199,22 @@ public class ItemService {
         item.setAvailable(true);
     }
 
+    /*@ private normal_behavior
+    @   requires quantity > 0;
+    @   requires quantity <= item.getQuantity();
+    @   assignable item.quantity, item.available;
+    @   ensures item.getQuantity() == \old(item.getQuantity()) - quantity;
+    @   ensures item.isAvailable() == (\old(item.isAvailable()) && item.getQuantity() > 0);
+    @ also private exceptional_behavior
+    @   requires quantity <= 0;
+    @   assignable \nothing;
+    @   signals_only OperationErrorException;
+    @ also private exceptional_behavior
+    @   requires quantity > 0;
+    @   requires quantity > item.getQuantity();
+    @   assignable \nothing;
+    @   signals_only OperationErrorException;
+    @*/
     private void decreaseQuantity(ItemEntity item, int quantity) {
         if (quantity <= 0) {
             throw new OperationErrorException();

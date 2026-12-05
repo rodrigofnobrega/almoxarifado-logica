@@ -7,7 +7,8 @@ public class OperationErrorException extends RuntimeException {
         super("Erro ao realizar operação");
     }
 
-    public OperationErrorException(String message) {
+    //@ public normal_behavior
+    public /*@ pure @*/ OperationErrorException(String message) {
         super(message);
     }
 }
