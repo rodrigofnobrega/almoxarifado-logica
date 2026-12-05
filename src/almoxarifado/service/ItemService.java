@@ -246,8 +246,18 @@ public class ItemService {
         return null;
     }
 
-    private ItemEntity findByCodeOrNull(long assetCode) {
-        for (ItemEntity item : items) {
+    /*@ private normal_behavior
+      @   requires (\forall int i; 0 <= i && i < items.size(); items.get(i) != null);
+      @   ensures \result == null ==> (\forall int i; 0 <= i && i < items.size();
+      @                                 !(items.get(i).hasAssetCode && items.get(i).assetCode == assetCode));
+      @   ensures \result != null ==> items.contains(\result) && \result.hasAssetCode && \result.assetCode == assetCode;
+      @*/
+    private /*@ pure nullable @*/ ItemEntity findByCodeOrNull(long assetCode) {
+        //@ maintaining 0 <= i;
+        //@ maintaining (\forall int k; 0 <= k && k < i; !(items.get(k).hasAssetCode && items.get(k).assetCode == assetCode));
+        //@ decreasing items.size() - i;
+        for (int i = 0; i < items.size(); i++) {
+            ItemEntity item = items.get(i);
             if (item.getAssetCode() != null && item.getAssetCode() == assetCode) {
                 return item;
             }

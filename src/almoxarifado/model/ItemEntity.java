@@ -9,8 +9,8 @@ public class ItemEntity {
      * Código patrimonial guardado como long + flag em vez de Long: com um campo Long e um enum alcançável
      * (UserEntity.role), o ESC do OpenJML 21.0.29 gera axiomas contraditórios e "prova" qualquer contrato.
      */
-    private long assetCode;
-    private boolean hasAssetCode;
+    private /*@ spec_public @*/ long assetCode;
+    private /*@ spec_public @*/ boolean hasAssetCode;
     private /*@ spec_public @*/ int quantity;
     private int minimumStockLevel;
     private String type;
@@ -42,7 +42,10 @@ public class ItemEntity {
 
     public void setName(String name) { this.name = name; }
 
-    public Long getAssetCode() { return hasAssetCode ? assetCode : null; }
+    //@ public normal_behavior
+    //@     ensures hasAssetCode ==> \result != null && \result.longValue() == assetCode;
+    //@     ensures !hasAssetCode ==> \result == null;
+    public /*@ pure nullable @*/ Long getAssetCode() { return hasAssetCode ? assetCode : null; }
 
     public void setAssetCode(Long assetCode) {
         this.hasAssetCode = assetCode != null;
