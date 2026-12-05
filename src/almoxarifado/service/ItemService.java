@@ -169,9 +169,20 @@ public class ItemService {
         return items.size();
     }
 
-    public long sumAvailableItemsQuantity() {
+    // Não foi utilizado o \sum porque estava estourando o tempo
+    /*@ public normal_behavior
+      @   requires items.size() >= 0;
+      @   requires (\forall int i; 0 <= i && i < items.size(); items.get(i) != null);
+      @   ensures (long) Integer.MIN_VALUE * items.size() <= \result;
+      @   ensures \result <= (long) Integer.MAX_VALUE * items.size();
+      @*/
+    public /*@ pure @*/ long sumAvailableItemsQuantity() {
         long total = 0;
-        for (ItemEntity item : items) {
+        //@ maintaining 0 <= i && i <= items.size();
+        //@ maintaining (long) Integer.MIN_VALUE * i <= total && total <= (long) Integer.MAX_VALUE * i;
+        //@ decreasing items.size() - i;
+        for (int i = 0; i < items.size(); i++) {
+            ItemEntity item = items.get(i);
             if (item.isAvailable()) {
                 total += item.getQuantity();
             }
