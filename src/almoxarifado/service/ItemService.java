@@ -13,7 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class ItemService {
-    private final List<ItemEntity> items = new ArrayList<>();
+    private final /*@ spec_public @*/ List<ItemEntity> items = new ArrayList<>();
     private long nextId = 1;
 
     public List<ItemEntity> findAllItems(String searchQuery) {
@@ -163,7 +163,10 @@ public class ItemService {
         return item.getQuantity() <= item.getMinimumStockLevel();
     }
 
-    public int count() {
+
+    //@ requires items != null;
+    //@ ensures \result == items.size();
+    public /*@ pure @*/ int count() {
         return items.size();
     }
 
@@ -176,7 +179,7 @@ public class ItemService {
         }
         return total;
     }
-
+    
     private void increaseQuantity(ItemEntity item, int quantity) {
         if (quantity <= 0) {
             throw new OperationErrorException();
