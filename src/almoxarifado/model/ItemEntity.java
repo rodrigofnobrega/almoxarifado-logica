@@ -4,7 +4,7 @@ import java.time.LocalDateTime;
 
 public class ItemEntity {
     private final long id;
-    private String name;
+    private /*@ spec_public @*/ String name;
     /*
      * Código patrimonial guardado como long + flag em vez de Long: com um campo Long e um enum alcançável
      * (UserEntity.role), o ESC do OpenJML 21.0.29 gera axiomas contraditórios e "prova" qualquer contrato.
@@ -36,7 +36,9 @@ public class ItemEntity {
 
     public long getId() { return id; }
 
-    public String getName() { return name; }
+    //@ public normal_behavior
+    //@     ensures \result == name;
+    public /*@ pure @*/ String getName() { return name; }
 
     public void setName(String name) { this.name = name; }
 

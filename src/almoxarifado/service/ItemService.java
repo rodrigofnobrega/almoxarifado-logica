@@ -228,8 +228,17 @@ public class ItemService {
         }
     }
 
-    private ItemEntity findByNameOrNull(String name) {
-        for (ItemEntity item : items) {
+    /*@ private normal_behavior
+      @   requires (\forall int i; 0 <= i && i < items.size(); items.get(i) != null);
+      @   ensures \result == null ==> (\forall int i; 0 <= i && i < items.size(); !items.get(i).name.equals(name));
+      @   ensures \result != null ==> items.contains(\result) && \result.name.equals(name);
+      @*/
+    private /*@ pure nullable @*/ ItemEntity findByNameOrNull(String name) {
+        //@ maintaining 0 <= i;
+        //@ maintaining (\forall int k; 0 <= k && k < i; !items.get(k).name.equals(name));
+        //@ decreasing items.size() - i;
+        for (int i = 0; i < items.size(); i++) {
+            ItemEntity item = items.get(i);
             if (item.getName().equals(name)) {
                 return item;
             }
