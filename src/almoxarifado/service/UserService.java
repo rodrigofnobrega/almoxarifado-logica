@@ -64,8 +64,17 @@ public class UserService {
         throw new EntityNotFoundException("Usuário não encontrado com id='" + id + "'");
     }
 
-    public UserEntity findByEmail(String email) {
-        UserEntity user = findByEmailOrNull(email);
+    /*@ public normal_behavior
+      @   requires (\forall int i; 0 <= i && i < users.size(); users.get(i) != null);
+      @   requires (\exists int i; 0 <= i && i < users.size(); users.get(i).email.equals(email));
+      @   ensures users.contains(\result) && \result.email.equals(email);
+      @ also public exceptional_behavior
+      @   requires (\forall int i; 0 <= i && i < users.size(); users.get(i) != null);
+      @   requires (\forall int i; 0 <= i && i < users.size(); !users.get(i).email.equals(email));
+      @   signals_only EntityNotFoundException;
+      @*/
+    public /*@ pure @*/ UserEntity findByEmail(String email) {
+        /*@ nullable @*/ UserEntity user = findByEmailOrNull(email);
         if (user == null) {
             throw new EntityNotFoundException("Usuário não encontrado com email='" + email + "'");
         }
