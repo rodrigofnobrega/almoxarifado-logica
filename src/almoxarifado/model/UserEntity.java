@@ -45,7 +45,9 @@ public class UserEntity {
     //@     ensures this.active == active;
     public void setActive(boolean active) { this.active = active; }
 
-    public Role getRole() { return role; }
+    //@ public normal_behavior
+    //@     ensures \result == role;
+    public /*@ pure @*/ Role getRole() { return role; }
 
     //@ public normal_behavior
     //@     assignable this.role;

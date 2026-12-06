@@ -101,9 +101,31 @@ public class UserService {
         return result;
     }
 
+    /*@ public normal_behavior
+      @   requires users.size() >= 0;
+      @   requires (\forall int i; 0 <= i && i < users.size(); users.get(i) != null);
+      @   assignable \nothing;
+      @   ensures \fresh(\result);
+      @   ensures \result.size() <= users.size();
+      @   ensures (\forall int k; 0 <= k && k < \result.size(); \result.get(k).role == role);
+      @   ensures (\forall int k; 0 <= k && k < \result.size();
+      @               (\exists int j; 0 <= j && j < users.size(); \result.values[k] == users.values[j]));
+      @   ensures (\forall int j; 0 <= j && j < users.size();
+      @               users.get(j).role == role ==> \result.values.contains(users.values[j]));
+      @*/
     public List<UserEntity> findAllByRole(Role role) {
         List<UserEntity> result = new ArrayList<>();
-        for (UserEntity user : users) {
+        //@ maintaining 0 <= i && i <= users.size();
+        //@ maintaining result.size() <= i;
+        //@ maintaining (\forall int k; 0 <= k && k < result.size(); result.values[k].role == role);
+        //@ maintaining (\forall int k; 0 <= k && k < result.size();
+        //@                 (\exists int j; 0 <= j && j < i; result.values[k] == users.values[j]));
+        //@ maintaining (\forall int j; 0 <= j && j < i;
+        //@                 users.values[j].role == role ==> result.values.contains(users.values[j]));
+        //@ loop_assigns i, result.values;
+        //@ decreasing users.size() - i;
+        for (int i = 0; i < users.size(); i++) {
+            UserEntity user = users.get(i);
             if (user.getRole() == role) {
                 result.add(user);
             }
