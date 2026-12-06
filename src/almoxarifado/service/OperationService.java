@@ -7,10 +7,13 @@ import almoxarifado.model.UserEntity;
 
 /** Operações de estoque que sempre geram um registro e atualizam o último registro do item. */
 public class OperationService {
-    private final ItemService itemService;
-    private final RecordService recordService;
+    private final /*@ spec_public @*/ ItemService itemService;
+    private final /*@ spec_public @*/ RecordService recordService;
 
-    public OperationService(ItemService itemService, RecordService recordService) {
+    /*@ public normal_behavior
+      @   ensures this.itemService == itemService && this.recordService == recordService;
+      @*/
+    public /*@ pure @*/ OperationService(ItemService itemService, RecordService recordService) {
         this.itemService = itemService;
         this.recordService = recordService;
     }
