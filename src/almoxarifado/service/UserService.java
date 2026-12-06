@@ -181,8 +181,19 @@ public class UserService {
         return null;
     }
 
-    private UserEntity findByIdOrNull(long id) {
-        for (UserEntity user : users) {
+    /*@ private normal_behavior
+      @   requires (\forall int i; 0 <= i && i < users.size(); users.get(i) != null);
+      @   ensures \result == null ==> (\forall int i; 0 <= i && i < users.size(); users.get(i).id != id);
+      @   ensures \result != null ==> users.contains(\result) && \result.id == id;
+      @   ensures \result != null ==> (\exists int i; 0 <= i && i < users.size(); users.get(i) == \result
+      @                                 && (\forall int k; 0 <= k && k < i; users.get(k).id != id));
+      @*/
+    private /*@ pure nullable @*/ UserEntity findByIdOrNull(long id) {
+        //@ maintaining 0 <= i;
+        //@ maintaining (\forall int k; 0 <= k && k < i; users.get(k).id != id);
+        //@ decreasing users.size() - i;
+        for (int i = 0; i < users.size(); i++) {
+            UserEntity user = users.get(i);
             if (user.getId() == id) {
                 return user;
             }
