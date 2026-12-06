@@ -58,8 +58,8 @@ Para `UserService`:
 
 ```
 openjml -esc -progress -timeout=60 -specspath specs -sourcepath src \
-  -method=count \
-  src/almoxarifado/service/UserService.java
+  -method=count,updateUserName,setName \
+  src/almoxarifado/service/UserService.java src/almoxarifado/model/UserEntity.java
 ```
 
 Os comandos acima não checam viabilidade, para a verificação ser mais rápida. Para checar também se algum caso do
