@@ -26,7 +26,32 @@ public class RequestService {
     }
 
     /** Toda solicitação nasce PENDENTE. */
-    public RequestEntity create(UserEntity user, long itemId, int quantity, String description) {
+    /*@ public exceptional_behavior
+      @   requires quantity <= 0 || description == null || Search.isBlank(description);
+      @   assignable \nothing;
+      @   signals_only OperationErrorException;
+      @ also public exceptional_behavior
+      @   requires quantity > 0 && description != null && !Search.isBlank(description);
+      @   requires (\forall int i; 0 <= i && i < itemService.items.size(); itemService.items.get(i) != null);
+      @   requires (\forall int i; 0 <= i && i < itemService.items.size(); itemService.items.get(i).id != itemId);
+      @   assignable \nothing;
+      @   signals_only EntityNotFoundException;
+      @ also public normal_behavior
+      @   requires quantity > 0 && description != null && !Search.isBlank(description);
+      @   requires (\forall int i; 0 <= i && i < itemService.items.size(); itemService.items.get(i) != null);
+      @   requires (\exists int i; 0 <= i && i < itemService.items.size(); itemService.items.get(i).id == itemId);
+      @   requires nextId < Long.MAX_VALUE;
+      @   old ItemEntity item = itemService.findById(itemId);
+      @   assignable nextId, requests.values;
+      @   ensures \fresh(\result) && requests.contains(\result);
+      @   ensures requests.size() == \old(requests.size()) + 1;
+      @   ensures \result.id == \old(nextId) && nextId == \old(nextId) + 1;
+      @   ensures \result.status == RequestStatusEnum.PENDENTE;
+      @   ensures \result.description == description && \result.quantity == quantity;
+      @   ensures \result.user == user && \result.item == item;
+      @   ensures \result.adminComment == null && \result.decidedBy == null;
+      @*/
+    public RequestEntity create(UserEntity user, long itemId, int quantity, /*@ nullable @*/ String description) {
         validateNewRequest(quantity, description);
         ItemEntity item = itemService.findById(itemId);
 
@@ -331,7 +356,15 @@ public class RequestService {
 
     // Os throws de create ficam num método separado: lançados direto, o ESC esquece o conteúdo de requests.
     // Search.isBlank no lugar de String.isBlank (mesmo resultado): String.isBlank não tem especificação no OpenJML.
-    private static void validateNewRequest(int quantity, String description) {
+    /*@ private exceptional_behavior
+      @   requires quantity <= 0 || description == null || Search.isBlank(description);
+      @   assignable \nothing;
+      @   signals_only OperationErrorException;
+      @ also private normal_behavior
+      @   requires quantity > 0 && description != null && !Search.isBlank(description);
+      @   assignable \nothing;
+      @*/
+    private static void validateNewRequest(int quantity, /*@ nullable @*/ String description) {
         if (quantity <= 0) {
             throw new OperationErrorException("Quantidade deve ser positiva.");
         }

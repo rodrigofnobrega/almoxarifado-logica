@@ -7,16 +7,21 @@ import java.time.LocalDateTime;
 public class RequestEntity {
     private final /*@ spec_public @*/ long id;
     private /*@ spec_public @*/ RequestStatusEnum status;
-    private final String description;
+    private final /*@ spec_public @*/ String description;
     private final LocalDateTime createdAt;
     private /*@ spec_public @*/ LocalDateTime updatedAt;
-    private final int quantity;
+    private final /*@ spec_public @*/ int quantity;
     private /*@ spec_public nullable @*/ String adminComment;
     private final /*@ spec_public @*/ UserEntity user;
     private final /*@ spec_public @*/ ItemEntity item;
     private /*@ spec_public nullable @*/ UserEntity decidedBy;
 
-    public RequestEntity(long id, RequestStatusEnum status, String description, int quantity,
+    /*@ public normal_behavior
+      @   ensures this.id == id && this.status == status && this.description == description;
+      @   ensures this.quantity == quantity && this.user == user && this.item == item;
+      @   ensures this.adminComment == null && this.decidedBy == null;
+      @*/
+    public /*@ pure @*/ RequestEntity(long id, RequestStatusEnum status, String description, int quantity,
                          UserEntity user, ItemEntity item) {
         this.id = id;
         this.status = status;
