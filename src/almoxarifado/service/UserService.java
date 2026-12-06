@@ -153,8 +153,19 @@ public class UserService {
         return users.size();
     }
 
-    private UserEntity findByEmailOrNull(String email) {
-        for (UserEntity user : users) {
+    /*@ private normal_behavior
+      @   requires (\forall int i; 0 <= i && i < users.size(); users.get(i) != null);
+      @   ensures \result == null ==> (\forall int i; 0 <= i && i < users.size(); !users.get(i).email.equals(email));
+      @   ensures \result != null ==> users.contains(\result) && \result.email.equals(email);
+      @   ensures \result != null ==> (\exists int i; 0 <= i && i < users.size(); users.get(i) == \result
+      @                                 && (\forall int k; 0 <= k && k < i; !users.get(k).email.equals(email)));
+      @*/
+    private /*@ spec_public spec_pure nullable @*/ UserEntity findByEmailOrNull(String email) {
+        //@ maintaining 0 <= i;
+        //@ maintaining (\forall int k; 0 <= k && k < i; !users.get(k).email.equals(email));
+        //@ decreasing users.size() - i;
+        for (int i = 0; i < users.size(); i++) {
+            UserEntity user = users.get(i);
             if (user.getEmail().equals(email)) {
                 return user;
             }
