@@ -90,11 +90,40 @@ public class UserService {
     }
 
     /** Busca por nome ou e-mail (todas as palavras da busca precisam aparecer). */
-    public List<UserEntity> findAll(String searchQuery) {
+    /*@ public normal_behavior
+      @   requires users.size() >= 0;
+      @   requires (\forall int i; 0 <= i && i < users.size(); users.get(i) != null);
+      @   requires searchQuery == null || Search.isBlank(searchQuery);
+      @   assignable \nothing;
+      @   ensures \fresh(\result);
+      @   ensures \result.size() == users.size();
+      @   ensures (\forall int i; 0 <= i && i < users.size(); \result.get(i) == users.get(i));
+      @ also public behavior
+      @   requires users.size() >= 0;
+      @   requires (\forall int i; 0 <= i && i < users.size(); users.get(i) != null);
+      @   requires searchQuery != null && !Search.isBlank(searchQuery);
+      @   assignable \nothing;
+      @   ensures \fresh(\result);
+      @   ensures \result.size() <= users.size();
+      @   ensures (\forall int k; 0 <= k && k < \result.size();
+      @               (\exists int j; 0 <= j && j < users.size(); \result.values[k] == users.values[j]));
+      @*/
+    public List<UserEntity> findAll(/*@ nullable @*/ String searchQuery) {
+        // Calculado antes do laço: depois do primeiro result.add o ESC não liga o isBlank da chamada ao requires.
+        boolean matchAll = searchQuery == null || Search.isBlank(searchQuery);
         List<UserEntity> result = new ArrayList<>();
-        for (UserEntity user : users) {
+        //@ maintaining 0 <= i && i <= users.size();
+        //@ maintaining result.size() <= i;
+        //@ maintaining matchAll ==> result.size() == i;
+        //@ maintaining matchAll ==> (\forall int k; 0 <= k && k < i; result.values[k] == users.values[k]);
+        //@ maintaining (\forall int k; 0 <= k && k < result.size();
+        //@                 (\exists int j; 0 <= j && j < i; result.values[k] == users.values[j]));
+        //@ loop_assigns i, result.values;
+        //@ decreasing users.size() - i;
+        for (int i = 0; i < users.size(); i++) {
+            UserEntity user = users.get(i);
             String text = user.getName() + " " + user.getEmail();
-            if (Search.matchesAllTokens(text, searchQuery)) {
+            if (matchAll || Search.matchesAllTokens(text, searchQuery)) {
                 result.add(user);
             }
         }

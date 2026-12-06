@@ -21,7 +21,9 @@ public class UserEntity {
     //@     ensures \result == id;
     public /*@ pure @*/ long getId() { return id; }
 
-    public String getName() { return name; }
+    //@ public normal_behavior
+    //@     ensures \result == name;
+    public /*@ pure @*/ String getName() { return name; }
 
     //@ public normal_behavior
     //@     assignable this.name;
