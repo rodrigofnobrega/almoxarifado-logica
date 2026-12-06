@@ -14,12 +14,15 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class RequestService {
-    private final List<RequestEntity> requests = new ArrayList<>();
-    private long nextId = 1;
-    private final ItemService itemService;
-    private final OperationService operationService;
+    private final /*@ spec_public @*/ List<RequestEntity> requests = new ArrayList<>();
+    private /*@ spec_public @*/ long nextId = 1;
+    private final /*@ spec_public @*/ ItemService itemService;
+    private final /*@ spec_public @*/ OperationService operationService;
 
-    public RequestService(ItemService itemService, OperationService operationService) {
+    /*@ public normal_behavior
+      @   ensures this.itemService == itemService && this.operationService == operationService;
+      @*/
+    public /*@ pure @*/ RequestService(ItemService itemService, OperationService operationService) {
         this.itemService = itemService;
         this.operationService = operationService;
     }
