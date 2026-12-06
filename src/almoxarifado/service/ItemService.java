@@ -275,7 +275,8 @@ public class ItemService {
       @   requires (\forall int i; 0 <= i && i < items.size(); items.get(i) != null);
       @   ensures \result == null ==> (\forall int i; 0 <= i && i < items.size(); !items.get(i).name.equals(name));
       @   ensures \result != null ==> items.contains(\result) && \result.name.equals(name);
-      @   ensures \result != null ==> (\exists int i; 0 <= i && i < items.size(); items.get(i) == \result);
+      @   ensures \result != null ==> (\exists int i; 0 <= i && i < items.size(); items.get(i) == \result
+      @                                 && (\forall int k; 0 <= k && k < i; !items.get(k).name.equals(name)));
       @*/
     private /*@ pure nullable @*/ ItemEntity findByNameOrNull(String name) {
         //@ maintaining 0 <= i;
@@ -295,7 +296,8 @@ public class ItemService {
       @   ensures \result == null ==> (\forall int i; 0 <= i && i < items.size();
       @                                 !(items.get(i).hasAssetCode && items.get(i).assetCode == assetCode));
       @   ensures \result != null ==> items.contains(\result) && \result.hasAssetCode && \result.assetCode == assetCode;
-      @   ensures \result != null ==> (\exists int i; 0 <= i && i < items.size(); items.get(i) == \result);
+      @   ensures \result != null ==> (\exists int i; 0 <= i && i < items.size(); items.get(i) == \result
+      @                                 && (\forall int k; 0 <= k && k < i; !(items.get(k).hasAssetCode && items.get(k).assetCode == assetCode)));
       @*/
     private /*@ pure nullable @*/ ItemEntity findByCodeOrNull(long assetCode) {
         //@ maintaining 0 <= i;
