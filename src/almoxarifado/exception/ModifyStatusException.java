@@ -1,11 +1,13 @@
 package almoxarifado.exception;
 
 public class ModifyStatusException extends RuntimeException {
-    public ModifyStatusException() {
+    //@ public normal_behavior
+    public /*@ pure @*/ ModifyStatusException() {
         super("Não é possível alterar o status da solicitação");
     }
 
-    public ModifyStatusException(String message) {
+    //@ public normal_behavior
+    public /*@ pure @*/ ModifyStatusException(String message) {
         super(message);
     }
 }

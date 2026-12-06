@@ -291,7 +291,15 @@ public class RequestService {
     }
 
     /** Só é possível mudar o status de uma solicitação PENDENTE. */
-    private void validateRequestStatus(RequestEntity request, RequestStatusEnum status) {
+    /*@ private exceptional_behavior
+      @   requires request.status == status || request.status != RequestStatusEnum.PENDENTE;
+      @   assignable \nothing;
+      @   signals_only ModifyStatusException;
+      @ also private normal_behavior
+      @   requires request.status != status && request.status == RequestStatusEnum.PENDENTE;
+      @   assignable \nothing;
+      @*/
+    private static void validateRequestStatus(RequestEntity request, RequestStatusEnum status) {
         if (request.getStatus() == status) {
             throw new ModifyStatusException("Solicitação já foi " + status.toString().toLowerCase() + " anteriormente");
         }
