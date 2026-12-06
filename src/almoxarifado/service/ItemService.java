@@ -30,6 +30,8 @@ public class ItemService {
       @   requires (\forall int i; 0 <= i && i < items.size(); items.get(i) != null);
       @   requires (\exists int i; 0 <= i && i < items.size(); items.get(i).id == id);
       @   ensures items.contains(\result) && \result.id == id;
+      @   ensures (\exists int i; 0 <= i && i < items.size(); items.get(i) == \result
+      @               && (\forall int k; 0 <= k && k < i; items.get(k).id != id));
       @ also public exceptional_behavior
       @   requires (\forall int i; 0 <= i && i < items.size(); items.get(i) != null);
       @   requires (\forall int i; 0 <= i && i < items.size(); items.get(i).id != id);
@@ -37,9 +39,7 @@ public class ItemService {
       @*/
     public /*@ pure @*/ ItemEntity findById(long id) {
         /*@ nullable @*/ ItemEntity item = findByIdOrNull(id);
-        if (item == null) {
-            throw new EntityNotFoundException("Item não encontrado com o id informado.");
-        }
+        requireFound(item, "Item não encontrado com o id informado.");
         return item;
     }
 
@@ -179,18 +179,36 @@ public class ItemService {
         return wasAboveMinimum && isLowStock(item);
     }
 
-    /** @return true se, com o novo mínimo, o item já está com estoque baixo (aviso de estoque baixo). */
+    /** return true se, com o novo mínimo, o item já está com estoque baixo (aviso de estoque baixo). */
+    /*@ public exceptional_behavior
+      @   requires minimumStockLevel < 0;
+      @   assignable \nothing;
+      @   signals_only OperationErrorException;
+      @ also public exceptional_behavior
+      @   requires minimumStockLevel >= 0;
+      @   requires (\forall int i; 0 <= i && i < items.size(); items.get(i) != null);
+      @   requires (\forall int i; 0 <= i && i < items.size(); items.get(i).id != id);
+      @   assignable \nothing;
+      @   signals_only EntityNotFoundException;
+      @ also public normal_behavior
+      @   requires minimumStockLevel >= 0;
+      @   requires (\forall int i; 0 <= i && i < items.size(); items.get(i) != null);
+      @   requires (\exists int i; 0 <= i && i < items.size(); items.get(i).id == id);
+      @   old ItemEntity target = findById(id);
+      @   assignable target.minimumStockLevel;
+      @   ensures target.minimumStockLevel == minimumStockLevel;
+      @   ensures \result <==> target.quantity <= minimumStockLevel;
+      @*/
     public boolean updateMinimumStockLevel(long id, int minimumStockLevel) {
-        if (minimumStockLevel < 0) {
-            throw new OperationErrorException("Estoque mínimo não pode ser negativo.");
-        }
+        requireNonNegativeMinimum(minimumStockLevel);
         ItemEntity item = findById(id);
         item.setMinimumStockLevel(minimumStockLevel);
 
         return isLowStock(item);
     }
 
-    //@ ensures \result <==> item.getQuantity() <= item.getMinimumStockLevel();
+    //@ public normal_behavior
+    //@   ensures \result <==> item.getQuantity() <= item.getMinimumStockLevel();
     public /*@ pure @*/ boolean isLowStock(ItemEntity item) {
         return item.getQuantity() <= item.getMinimumStockLevel();
     }
@@ -316,7 +334,8 @@ public class ItemService {
       @   requires (\forall int i; 0 <= i && i < items.size(); items.get(i) != null);
       @   ensures \result == null ==> (\forall int i; 0 <= i && i < items.size(); items.get(i).id != id);
       @   ensures \result != null ==> items.contains(\result) && \result.id == id;
-      @   ensures \result != null ==> (\exists int i; 0 <= i && i < items.size(); items.get(i) == \result);
+      @   ensures \result != null ==> (\exists int i; 0 <= i && i < items.size(); items.get(i) == \result
+      @                                 && (\forall int k; 0 <= k && k < i; items.get(k).id != id));
       @*/
     private /*@ pure nullable @*/ ItemEntity findByIdOrNull(long id) {
         //@ maintaining 0 <= i;
@@ -329,5 +348,35 @@ public class ItemService {
             }
         }
         return null;
+    }
+
+    // O throw fica num método separado: lançar direto no método que altera estado faz o ESC esquecer o conteúdo de items.
+    /*@ private normal_behavior
+      @   requires minimumStockLevel >= 0;
+      @   assignable \nothing;
+      @ also private exceptional_behavior
+      @   requires minimumStockLevel < 0;
+      @   assignable \nothing;
+      @   signals_only OperationErrorException;
+      @*/
+    private static void requireNonNegativeMinimum(int minimumStockLevel) {
+        if (minimumStockLevel < 0) {
+            throw new OperationErrorException("Estoque mínimo não pode ser negativo.");
+        }
+    }
+
+    // O throw fica num método separado: lançado direto, o ESC esquece o conteúdo de items no caminho que continua.
+    /*@ private normal_behavior
+      @   requires item != null;
+      @   assignable \nothing;
+      @ also private exceptional_behavior
+      @   requires item == null;
+      @   assignable \nothing;
+      @   signals_only EntityNotFoundException;
+      @*/
+    private static void requireFound(/*@ nullable @*/ ItemEntity item, String message) {
+        if (item == null) {
+            throw new EntityNotFoundException(message);
+        }
     }
 }

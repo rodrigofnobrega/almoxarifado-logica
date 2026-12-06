@@ -76,8 +76,13 @@ public class ItemEntity {
     //@     ensures this.quantity == quantity;
     public void setQuantity(int quantity) { this.quantity = quantity; }
 
+    //@ public normal_behavior
+    //@     ensures \result == minimumStockLevel;
     public /*@ pure @*/ int getMinimumStockLevel() { return minimumStockLevel; }
 
+    //@ public normal_behavior
+    //@     assignable this.minimumStockLevel;
+    //@     ensures this.minimumStockLevel == minimumStockLevel;
     public void setMinimumStockLevel(int minimumStockLevel) { this.minimumStockLevel = minimumStockLevel; }
 
     public String getType() { return type; }
