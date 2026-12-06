@@ -10,9 +10,18 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class RecordService {
-    private final List<RecordEntity> records = new ArrayList<>();
-    private long nextId = 1;
+    private final /*@ spec_public @*/ List<RecordEntity> records = new ArrayList<>();
+    private /*@ spec_public @*/ long nextId = 1;
 
+    /*@ public normal_behavior
+      @   requires nextId < Long.MAX_VALUE;
+      @   assignable nextId, records.values;
+      @   ensures \fresh(\result) && records.contains(\result);
+      @   ensures records.size() == \old(records.size()) + 1;
+      @   ensures \result.id == \old(nextId) && nextId == \old(nextId) + 1;
+      @   ensures \result.user == user && \result.item == item;
+      @   ensures \result.quantity == quantity && \result.operation == operation;
+      @*/
     public RecordEntity save(UserEntity user, ItemEntity item, int quantity, RecordOperationEnum operation) {
         RecordEntity record = new RecordEntity(nextId++, user, item, quantity, operation);
         records.add(record);

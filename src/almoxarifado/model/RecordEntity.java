@@ -3,14 +3,18 @@ package almoxarifado.model;
 import java.time.LocalDateTime;
 
 public class RecordEntity {
-    private final long id;
-    private final UserEntity user;
-    private final ItemEntity item;
-    private final int quantity;
-    private final RecordOperationEnum operation;
+    private final /*@ spec_public @*/ long id;
+    private final /*@ spec_public @*/ UserEntity user;
+    private final /*@ spec_public @*/ ItemEntity item;
+    private final /*@ spec_public @*/ int quantity;
+    private final /*@ spec_public @*/ RecordOperationEnum operation;
     private final LocalDateTime date;
 
-    public RecordEntity(long id, UserEntity user, ItemEntity item, int quantity, RecordOperationEnum operation) {
+    /*@ public normal_behavior
+      @   ensures this.id == id && this.user == user && this.item == item;
+      @   ensures this.quantity == quantity && this.operation == operation;
+      @*/
+    public /*@ pure @*/ RecordEntity(long id, UserEntity user, ItemEntity item, int quantity, RecordOperationEnum operation) {
         this.id = id;
         this.user = user;
         this.item = item;
