@@ -1,11 +1,14 @@
 package almoxarifado.exception;
 
 public class PasswordInvalidException extends RuntimeException {
-    public PasswordInvalidException() {
+
+    //@ public normal_behavior
+    public /*@ pure @*/ PasswordInvalidException() {
         super("Erro nas validações de senha");
     }
 
-    public PasswordInvalidException(String message) {
+    //@ public normal_behavior
+    public /*@ pure @*/ PasswordInvalidException(String message) {
         super(message);
     }
 }

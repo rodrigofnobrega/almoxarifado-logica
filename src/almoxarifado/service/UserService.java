@@ -41,8 +41,31 @@ public class UserService {
         return user;
     }
 
-    public UserEntity authenticate(String email, String password) {
-        UserEntity user = findByEmailOrNull(email);
+    /*@ public exceptional_behavior
+      @   requires (\forall int i; 0 <= i && i < users.size(); users.get(i) != null);
+      @   requires (\forall int i; 0 <= i && i < users.size(); !users.get(i).email.equals(email));
+      @   signals_only EntityNotFoundException;
+      @ also public exceptional_behavior
+      @   requires (\forall int i; 0 <= i && i < users.size(); users.get(i) != null);
+      @   requires (\exists int i; 0 <= i && i < users.size(); users.get(i).email.equals(email));
+      @   old UserEntity target = findByEmailOrNull(email);
+      @   requires !target.active;
+      @   signals_only UnauthorizedAccessException;
+      @ also public exceptional_behavior
+      @   requires (\forall int i; 0 <= i && i < users.size(); users.get(i) != null);
+      @   requires (\exists int i; 0 <= i && i < users.size(); users.get(i).email.equals(email));
+      @   old UserEntity target = findByEmailOrNull(email);
+      @   requires target.active && !target.passwordHash.equals(hash(password));
+      @   signals_only PasswordInvalidException;
+      @ also public normal_behavior
+      @   requires (\forall int i; 0 <= i && i < users.size(); users.get(i) != null);
+      @   requires (\exists int i; 0 <= i && i < users.size(); users.get(i).email.equals(email));
+      @   old UserEntity target = findByEmailOrNull(email);
+      @   requires target.active && target.passwordHash.equals(hash(password));
+      @   ensures \result == target;
+      @*/
+    public /*@ pure @*/ UserEntity authenticate(String email, String password) {
+        /*@ nullable @*/ UserEntity user = findByEmailOrNull(email);
         requireActiveUser(user);
         if (!user.getPasswordHash().equals(hash(password))) {
             throw new PasswordInvalidException("Credenciais inválidas");
@@ -326,7 +349,19 @@ public class UserService {
 
     // Os throws de authenticate ficam num método separado: lançados direto, o ESC deixa de ligar o hash(password) do
     // contrato à chamada no código.
-    private static void requireActiveUser(UserEntity user) {
+    /*@ private exceptional_behavior
+      @   requires user == null;
+      @   assignable \nothing;
+      @   signals_only EntityNotFoundException;
+      @ also private exceptional_behavior
+      @   requires user != null && !user.active;
+      @   assignable \nothing;
+      @   signals_only UnauthorizedAccessException;
+      @ also private normal_behavior
+      @   requires user != null && user.active;
+      @   assignable \nothing;
+      @*/
+    private static void requireActiveUser(/*@ nullable @*/ UserEntity user) {
         if (user == null) {
             throw new EntityNotFoundException("Usuário não encontrado.");
         }

@@ -4,7 +4,7 @@ public class UserEntity {
     private final /*@ spec_public @*/ long id;
     private /*@ spec_public @*/ String name;
     private final /*@ spec_public @*/ String email;
-    private String passwordHash;
+    private /*@ spec_public @*/ String passwordHash;
     private /*@ spec_public @*/ boolean active;
     private /*@ spec_public @*/ Role role;
 
@@ -34,7 +34,9 @@ public class UserEntity {
     //@     ensures \result == email;
     public /*@ pure @*/ String getEmail() { return email; }
 
-    public String getPasswordHash() { return passwordHash; }
+    //@ public normal_behavior
+    //@     ensures \result == passwordHash;
+    public /*@ pure @*/ String getPasswordHash() { return passwordHash; }
 
     public void setPasswordHash(String passwordHash) { this.passwordHash = passwordHash; }
 

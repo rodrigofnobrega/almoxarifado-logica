@@ -1,11 +1,14 @@
 package almoxarifado.exception;
 
 public class UnauthorizedAccessException extends RuntimeException {
-    public UnauthorizedAccessException() {
+
+    //@ public normal_behavior
+    public /*@ pure @*/ UnauthorizedAccessException() {
         super("O usuário está tentando acessar dados não autorizados");
     }
 
-    public UnauthorizedAccessException(String message) {
+    //@ public normal_behavior
+    public /*@ pure @*/ UnauthorizedAccessException(String message) {
         super(message);
     }
 }
