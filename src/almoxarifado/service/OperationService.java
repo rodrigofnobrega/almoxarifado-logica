@@ -1,6 +1,9 @@
 package almoxarifado.service;
 
 import almoxarifado.exception.EntityNotFoundException;
+import almoxarifado.exception.ItemNotActiveException;
+import almoxarifado.exception.NotAvailableQuantityException;
+import almoxarifado.exception.OperationErrorException;
 import almoxarifado.model.ItemEntity;
 import almoxarifado.model.RecordEntity;
 import almoxarifado.model.RecordOperationEnum;
@@ -20,12 +23,58 @@ public class OperationService {
     }
 
     /** Registro gerado fica em item.getLastRecord(). @return true se houve aviso de estoque baixo. */
+    /*@ public exceptional_behavior
+      @   requires (\forall int i; 0 <= i && i < itemService.items.size(); itemService.items.get(i) != null);
+      @   requires (\forall int i; 0 <= i && i < itemService.items.size(); itemService.items.get(i).id != itemId);
+      @   assignable \nothing;
+      @   signals_only EntityNotFoundException;
+      @ also public exceptional_behavior
+      @   requires (\forall int i; 0 <= i && i < itemService.items.size(); itemService.items.get(i) != null);
+      @   requires (\exists int i; 0 <= i && i < itemService.items.size(); itemService.items.get(i).id == itemId);
+      @   old ItemEntity target = itemService.findById(itemId);
+      @   requires !target.available;
+      @   assignable \nothing;
+      @   signals_only ItemNotActiveException;
+      @ also public exceptional_behavior
+      @   requires (\forall int i; 0 <= i && i < itemService.items.size(); itemService.items.get(i) != null);
+      @   requires (\exists int i; 0 <= i && i < itemService.items.size(); itemService.items.get(i).id == itemId);
+      @   old ItemEntity target = itemService.findById(itemId);
+      @   requires target.available && quantity > target.quantity;
+      @   assignable \nothing;
+      @   signals_only NotAvailableQuantityException;
+      @ also public exceptional_behavior
+      @   requires (\forall int i; 0 <= i && i < itemService.items.size(); itemService.items.get(i) != null);
+      @   requires (\exists int i; 0 <= i && i < itemService.items.size(); itemService.items.get(i).id == itemId);
+      @   old ItemEntity target = itemService.findById(itemId);
+      @   requires target.available && quantity <= target.quantity && quantity <= 0;
+      @   assignable \nothing;
+      @   signals_only OperationErrorException;
+      @ also public normal_behavior
+      @   requires (\forall int i; 0 <= i && i < itemService.items.size(); itemService.items.get(i) != null);
+      @   requires (\exists int i; 0 <= i && i < itemService.items.size(); itemService.items.get(i).id == itemId);
+      @   old ItemEntity target = itemService.findById(itemId);
+      @   requires target.available && 0 < quantity && quantity <= target.quantity;
+      @   requires recordService.nextId < Long.MAX_VALUE;
+      @   assignable target.quantity, target.available, target.lastRecord,
+      @              recordService.nextId, recordService.records.values;
+      @   ensures target.quantity == \old(target.quantity) - quantity;
+      @   ensures target.available == (target.quantity > 0);
+      @   ensures \result <==> (\old(target.quantity) > target.minimumStockLevel
+      @                          && target.quantity <= target.minimumStockLevel);
+      @   ensures \fresh(target.lastRecord) && recordService.records.contains(target.lastRecord);
+      @   ensures recordService.records.size() == \old(recordService.records.size()) + 1;
+      @   ensures target.lastRecord.item == target && target.lastRecord.user == user;
+      @   ensures target.lastRecord.quantity == quantity
+      @           && target.lastRecord.operation == RecordOperationEnum.CONSUMO;
+      @*/
     public boolean toConsume(UserEntity user, long itemId, int quantity) {
-        boolean lowStockAlert = itemService.deleteOrConsumeItem(itemId, quantity);
-
+        // Chama ItemEntity.consume direto: o ESC não aplica no chamador o frame de deleteOrConsumeItem (campos do item
+        // buscado) e o resto do método ficava inviável.
         ItemEntity item = itemService.findById(itemId);
+        boolean lowStockAlert = item.consume(quantity);
+
         RecordEntity record = recordService.save(user, item, quantity, RecordOperationEnum.CONSUMO);
-        itemService.setLastRecord(item, record);
+        item.setLastRecord(record);
 
         return lowStockAlert;
     }
