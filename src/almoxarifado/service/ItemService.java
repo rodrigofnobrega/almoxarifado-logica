@@ -35,10 +35,19 @@ public class ItemService {
         throw new EntityNotFoundException("Item não encontrado com id=" + id);
     }
 
-    public ItemEntity findByName(String name) {
-        ItemEntity item = findByNameOrNull(name);
+    /*@ public normal_behavior
+      @   requires (\forall int i; 0 <= i && i < items.size(); items.get(i) != null);
+      @   requires (\exists int i; 0 <= i && i < items.size(); items.get(i).name.equals(name));
+      @   ensures items.contains(\result) && \result.name.equals(name);
+      @ also public exceptional_behavior
+      @   requires (\forall int i; 0 <= i && i < items.size(); items.get(i) != null);
+      @   requires (\forall int i; 0 <= i && i < items.size(); !items.get(i).name.equals(name));
+      @   signals_only EntityNotFoundException;
+      @*/
+    public /*@ pure @*/ ItemEntity findByName(String name) {
+        /*@ nullable @*/ ItemEntity item = findByNameOrNull(name);
         if (item == null) {
-            throw new EntityNotFoundException("Item não encontrado com nome=" + name);
+            throw new EntityNotFoundException("Item não encontrado com o nome informado.");
         }
         return item;
     }
@@ -258,6 +267,7 @@ public class ItemService {
       @   requires (\forall int i; 0 <= i && i < items.size(); items.get(i) != null);
       @   ensures \result == null ==> (\forall int i; 0 <= i && i < items.size(); !items.get(i).name.equals(name));
       @   ensures \result != null ==> items.contains(\result) && \result.name.equals(name);
+      @   ensures \result != null ==> (\exists int i; 0 <= i && i < items.size(); items.get(i) == \result);
       @*/
     private /*@ pure nullable @*/ ItemEntity findByNameOrNull(String name) {
         //@ maintaining 0 <= i;
