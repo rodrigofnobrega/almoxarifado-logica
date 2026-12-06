@@ -119,7 +119,9 @@ public class ItemEntity {
 
     public UserEntity getCreatedBy() { return createdBy; }
 
-    public RecordEntity getLastRecord() { return lastRecord; }
+    //@ public normal_behavior
+    //@     ensures \result == lastRecord;
+    public /*@ pure nullable @*/ RecordEntity getLastRecord() { return lastRecord; }
 
     //@ public normal_behavior
     //@     assignable this.lastRecord;
