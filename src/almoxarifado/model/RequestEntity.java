@@ -54,8 +54,10 @@ public class RequestEntity {
 
     public void setDecidedBy(UserEntity decidedBy) { this.decidedBy = decidedBy; }
 
+    // Fora do ESC: o contrato herdado de Object.toString exige \result.chars == modelString, que nenhuma
+    // sobrescrita consegue provar (falha até com return "x").
     @Override
-    public String toString() {
+    public /*@ skipesc @*/ String toString() {
         return "#" + id + " " + status + " " + quantity + "x " + item.getName()
                 + " por " + user.getEmail() + " \"" + description + "\""
                 + (adminComment != null ? " comentário: \"" + adminComment + "\"" : "")

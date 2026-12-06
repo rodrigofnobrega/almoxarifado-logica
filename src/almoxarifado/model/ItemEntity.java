@@ -229,8 +229,10 @@ public class ItemEntity {
         return wasAboveMinimum && quantity <= minimumStockLevel;
     }
 
+    // Fora do ESC: o contrato herdado de Object.toString exige \result.chars == modelString, que nenhuma
+    // sobrescrita consegue provar (falha até com return "x").
     @Override
-    public String toString() {
+    public /*@ skipesc @*/ String toString() {
         return "#" + id + " " + name
                 + (hasAssetCode ? " [patrimônio " + assetCode + "]" : "")
                 + " qtd=" + quantity + " " + type

@@ -43,8 +43,10 @@ public class UserEntity {
 
     public boolean isAdmin() { return role == Role.ADMIN; }
 
+    // Fora do ESC: o contrato herdado de Object.toString exige \result.chars == modelString, que nenhuma
+    // sobrescrita consegue provar (falha até com return "x").
     @Override
-    public String toString() {
+    public /*@ skipesc @*/ String toString() {
         return "#" + id + " " + name + " <" + email + "> " + role + (active ? "" : " (inativo)");
     }
 }

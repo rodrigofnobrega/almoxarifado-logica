@@ -41,8 +41,10 @@ public class RecordEntity {
 
     public LocalDateTime getDate() { return date; }
 
+    // Fora do ESC: o contrato herdado de Object.toString exige \result.chars == modelString, que nenhuma
+    // sobrescrita consegue provar (falha até com return "x").
     @Override
-    public String toString() {
+    public /*@ skipesc @*/ String toString() {
         return "#" + id + " " + operation + " " + quantity + "x " + item.getName()
                 + " por " + user.getEmail() + " em " + date.withNano(0);
     }
