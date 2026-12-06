@@ -57,9 +57,7 @@ public class UserService {
 
     public UserEntity findById(long id) {
         UserEntity user = findByIdOrNull(id);
-        if (user == null) {
-            throw new EntityNotFoundException("Usuário não encontrado com id='" + id + "'");
-        }
+        requireFound(user, id);
         return user;
     }
 
@@ -199,6 +197,14 @@ public class UserService {
             }
         }
         return null;
+    }
+
+    // O throw fica num método separado: lançado direto, o ESC esquece o conteúdo de users no caminho que continua.
+    // Long.toString explícito: a conversão implícita de long na concatenação não tem especificação no OpenJML.
+    private static void requireFound(UserEntity user, long id) {
+        if (user == null) {
+            throw new EntityNotFoundException("Usuário não encontrado com id='" + Long.toString(id) + "'");
+        }
     }
 
     private static String hash(String password) {
