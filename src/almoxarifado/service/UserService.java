@@ -131,8 +131,17 @@ public class UserService {
         findByEmail(email).setRole(role);
     }
 
-    public void updateUserName(UserEntity user, String name) {
-        if (name == null || name.isBlank()) {
+    /*@ public exceptional_behavior
+      @   requires name == null || Search.isBlank(name);
+      @   assignable \nothing;
+      @   signals_only OperationErrorException;
+      @ also public normal_behavior
+      @   requires name != null && !Search.isBlank(name);
+      @   assignable user.name;
+      @   ensures user.name == name;
+      @*/
+    public void updateUserName(UserEntity user, /*@ nullable @*/ String name) {
+        if (name == null || Search.isBlank(name)) {
             throw new OperationErrorException("Nome não pode ser vazio.");
         }
         user.setName(name);
