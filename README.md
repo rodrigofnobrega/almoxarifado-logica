@@ -22,6 +22,18 @@ java -ea -cp out SelfCheck              # deve imprimir "SelfCheck OK"
 ## OpenJML
 
 ```
-openjml -esc $(find src -name '*.java')   # verificação estática
+openjml -esc -specspath specs $(find src -name '*.java')   # verificação estática
 openjml -rac -d out-rac $(find src -name '*.java') && java -cp out-rac:$OPENJML/jmlruntime.jar almoxarifado.cli.Main
+```
+
+`-specspath specs` é obrigatório: `specs/` traz a especificação de `LocalDateTime.now()`, que o OpenJML não tem.
+Sem ela, os métodos que criam ou atualizam itens falham.
+
+O ESC do projeto inteiro demora mais de 15 minutos. Para verificar só os métodos anotados:
+
+```
+openjml -esc -progress -timeout=60 -checkFeasibility=all -specspath specs -sourcepath src \
+  -method=createItem,validateNewItem,requireSameNameForCode,isBlank,findById,findByIdOrNull,findByName,findByCode,isLowStock,count,sumAvailableItemsQuantity,increaseQuantity,decreaseQuantity,findByNameOrNull,findByCodeOrNull,setLastRecord,ItemEntity,setAssetCode,setUpdatedAt,getId,updateMinimumStockLevel,requireNonNegativeMinimum,requireFound,setMinimumStockLevel,getMinimumStockLevel,deleteOrConsumeItem,ItemNotActiveException,NotAvailableQuantityException \
+  src/almoxarifado/service/ItemService.java src/almoxarifado/model/ItemEntity.java \
+  src/almoxarifado/exception/ItemNotActiveException.java src/almoxarifado/exception/NotAvailableQuantityException.java
 ```
