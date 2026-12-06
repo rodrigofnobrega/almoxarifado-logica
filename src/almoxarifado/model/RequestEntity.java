@@ -10,7 +10,7 @@ public class RequestEntity {
     private LocalDateTime updatedAt;
     private final int quantity;
     private String adminComment;
-    private final UserEntity user;
+    private final /*@ spec_public @*/ UserEntity user;
     private final ItemEntity item;
     private UserEntity decidedBy;
 
@@ -46,7 +46,9 @@ public class RequestEntity {
 
     public void setAdminComment(String adminComment) { this.adminComment = adminComment; }
 
-    public UserEntity getUser() { return user; }
+    //@ public normal_behavior
+    //@     ensures \result == user;
+    public /*@ pure @*/ UserEntity getUser() { return user; }
 
     public ItemEntity getItem() { return item; }
 

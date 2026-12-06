@@ -66,7 +66,9 @@ public class UserEntity {
     //@     ensures this.role == role;
     public void setRole(Role role) { this.role = role; }
 
-    public boolean isAdmin() { return role == Role.ADMIN; }
+    //@ public normal_behavior
+    //@     ensures \result <==> role == Role.ADMIN;
+    public /*@ pure @*/ boolean isAdmin() { return role == Role.ADMIN; }
 
     // Fora do ESC: o contrato herdado de Object.toString exige \result.chars == modelString, que nenhuma
     // sobrescrita consegue provar (falha até com return "x").

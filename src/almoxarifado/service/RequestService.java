@@ -7,6 +7,7 @@ import almoxarifado.exception.UnauthorizedAccessException;
 import almoxarifado.model.ItemEntity;
 import almoxarifado.model.RequestEntity;
 import almoxarifado.model.RequestStatusEnum;
+//@ model import almoxarifado.model.Role;
 import almoxarifado.model.UserEntity;
 
 import java.time.LocalDateTime;
@@ -128,7 +129,12 @@ public class RequestService {
         return total;
     }
 
-    private boolean canView(UserEntity viewer, RequestEntity request) {
+    // Contrato com role == Role.ADMIN em vez de viewer.isAdmin(): com a chamada no contrato o ESC prova até
+    // 'ensures false'.
+    /*@ private normal_behavior
+      @   ensures \result <==> (viewer.role == Role.ADMIN || request.user.id == viewer.id);
+      @*/
+    private /*@ spec_public pure @*/ boolean canView(UserEntity viewer, RequestEntity request) {
         return viewer.isAdmin() || request.getUser().getId() == viewer.getId();
     }
 
