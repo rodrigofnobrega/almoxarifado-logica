@@ -52,3 +52,11 @@ openjml -esc -progress -timeout=60 -checkFeasibility=all -specspath specs -sourc
 
 Como em `findAllItems`, a checagem de viabilidade de `RecordService.findAll` termina em TIMEOUT, mesmo com
 `-timeout=600`. A prova em si passa (sem `-checkFeasibility` é válida em menos de 1 s).
+
+Para `OperationService`:
+
+```
+openjml -esc -progress -timeout=60 -checkFeasibility=all -specspath specs -sourcepath src \
+  -method=OperationService \
+  src/almoxarifado/service/OperationService.java
+```
