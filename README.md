@@ -46,6 +46,6 @@ Para `RecordService`:
 
 ```
 openjml -esc -progress -timeout=60 -checkFeasibility=all -specspath specs -sourcepath src \
-  -method=save,RecordEntity \
+  -method=save,RecordEntity,findById,findByIdOrNull,getId \
   src/almoxarifado/service/RecordService.java src/almoxarifado/model/RecordEntity.java
 ```
