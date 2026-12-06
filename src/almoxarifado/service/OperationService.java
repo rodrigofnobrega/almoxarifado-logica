@@ -1,5 +1,6 @@
 package almoxarifado.service;
 
+import almoxarifado.exception.EntityNotFoundException;
 import almoxarifado.model.ItemEntity;
 import almoxarifado.model.RecordEntity;
 import almoxarifado.model.RecordOperationEnum;
@@ -39,11 +40,31 @@ public class OperationService {
     }
 
     /** Exclusão lógica: zera a quantidade e torna o item indisponível, mantendo o histórico. */
+    /*@ public exceptional_behavior
+      @   requires (\forall int i; 0 <= i && i < itemService.items.size(); itemService.items.get(i) != null);
+      @   requires (\forall int i; 0 <= i && i < itemService.items.size(); itemService.items.get(i).id != itemId);
+      @   assignable \nothing;
+      @   signals_only EntityNotFoundException;
+      @ also public normal_behavior
+      @   requires (\forall int i; 0 <= i && i < itemService.items.size(); itemService.items.get(i) != null);
+      @   requires (\exists int i; 0 <= i && i < itemService.items.size(); itemService.items.get(i).id == itemId);
+      @   requires recordService.nextId < Long.MAX_VALUE;
+      @   old ItemEntity target = itemService.findById(itemId);
+      @   assignable recordService.nextId, recordService.records.values,
+      @              target.lastRecord, target.quantity, target.available;
+      @   ensures \fresh(\result) && recordService.records.contains(\result);
+      @   ensures recordService.records.size() == \old(recordService.records.size()) + 1;
+      @   ensures \result.id == \old(recordService.nextId) && recordService.nextId == \old(recordService.nextId) + 1;
+      @   ensures \result.item == target && \result.user == user;
+      @   ensures \result.quantity == \old(target.quantity) && \result.operation == RecordOperationEnum.EXCLUSAO;
+      @   ensures target.lastRecord == \result;
+      @   ensures target.quantity == 0 && !target.available;
+      @*/
     public RecordEntity toDelete(long itemId, UserEntity user) {
         ItemEntity item = itemService.findById(itemId);
 
         RecordEntity record = recordService.save(user, item, item.getQuantity(), RecordOperationEnum.EXCLUSAO);
-        itemService.setLastRecord(item, record);
+        item.setLastRecord(record);
 
         item.setQuantity(0);
         item.setAvailable(false);
