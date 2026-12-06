@@ -56,7 +56,9 @@ Como em `findAllItems`, a checagem de viabilidade de `RecordService.findAll` ter
 Para `OperationService`:
 
 ```
-openjml -esc -progress -timeout=60 -checkFeasibility=all -specspath specs -sourcepath src \
+openjml -esc -progress -timeout=60 -specspath specs -sourcepath src \
   -method=OperationService,toDelete,toConsume \
   src/almoxarifado/service/OperationService.java
 ```
+
+Sem `-checkFeasibility=all`, para a verificação ser mais rápida.
