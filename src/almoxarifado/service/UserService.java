@@ -128,6 +128,26 @@ public class UserService {
         user.setPasswordHash(hash(newPassword));
     }
 
+    /*@ public exceptional_behavior
+      @   requires (\forall int i; 0 <= i && i < users.size(); users.get(i) != null);
+      @   requires (\forall int i; 0 <= i && i < users.size(); users.get(i).id != id);
+      @   assignable \nothing;
+      @   signals_only EntityNotFoundException;
+      @ also public exceptional_behavior
+      @   requires (\forall int i; 0 <= i && i < users.size(); users.get(i) != null);
+      @   requires (\exists int i; 0 <= i && i < users.size(); users.get(i).id == id);
+      @   old UserEntity target = findById(id);
+      @   requires !target.active;
+      @   assignable \nothing;
+      @   signals_only EntityNotFoundException;
+      @ also public normal_behavior
+      @   requires (\forall int i; 0 <= i && i < users.size(); users.get(i) != null);
+      @   requires (\exists int i; 0 <= i && i < users.size(); users.get(i).id == id);
+      @   old UserEntity target = findById(id);
+      @   requires target.active;
+      @   assignable target.active;
+      @   ensures !target.active;
+      @*/
     public void disableUser(long id) {
         UserEntity user = findById(id);
         if (!user.isActive()) {

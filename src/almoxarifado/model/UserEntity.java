@@ -5,7 +5,7 @@ public class UserEntity {
     private /*@ spec_public @*/ String name;
     private final /*@ spec_public @*/ String email;
     private String passwordHash;
-    private boolean active;
+    private /*@ spec_public @*/ boolean active;
     private /*@ spec_public @*/ Role role;
 
     public UserEntity(long id, String name, String email, String passwordHash, Role role) {
@@ -36,8 +36,13 @@ public class UserEntity {
 
     public void setPasswordHash(String passwordHash) { this.passwordHash = passwordHash; }
 
-    public boolean isActive() { return active; }
+    //@ public normal_behavior
+    //@     ensures \result == active;
+    public /*@ pure @*/ boolean isActive() { return active; }
 
+    //@ public normal_behavior
+    //@     assignable this.active;
+    //@     ensures this.active == active;
     public void setActive(boolean active) { this.active = active; }
 
     public Role getRole() { return role; }
