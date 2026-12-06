@@ -105,8 +105,25 @@ public class RequestService {
         return result;
     }
 
-    public RequestEntity findById(long id, UserEntity viewer) {
-        RequestEntity request = findByIdOrNull(id);
+    /*@ public exceptional_behavior
+      @   requires (\forall int i; 0 <= i && i < requests.size(); requests.get(i) != null);
+      @   requires (\forall int i; 0 <= i && i < requests.size(); requests.get(i).id != id);
+      @   signals_only EntityNotFoundException;
+      @ also public exceptional_behavior
+      @   requires (\forall int i; 0 <= i && i < requests.size(); requests.get(i) != null);
+      @   requires (\exists int i; 0 <= i && i < requests.size(); requests.get(i).id == id);
+      @   old RequestEntity target = findByIdOrNull(id);
+      @   requires !canView(viewer, target);
+      @   signals_only UnauthorizedAccessException;
+      @ also public normal_behavior
+      @   requires (\forall int i; 0 <= i && i < requests.size(); requests.get(i) != null);
+      @   requires (\exists int i; 0 <= i && i < requests.size(); requests.get(i).id == id);
+      @   old RequestEntity target = findByIdOrNull(id);
+      @   requires canView(viewer, target);
+      @   ensures \result == target && \result.id == id;
+      @*/
+    public /*@ spec_pure @*/ RequestEntity findById(long id, UserEntity viewer) {
+        /*@ nullable @*/ RequestEntity request = findByIdOrNull(id);
         requireVisible(request, id, viewer);
         return request;
     }
@@ -167,7 +184,19 @@ public class RequestService {
     // Os throws de findById ficam num método separado: lançados direto, o ESC esquece o conteúdo de requests no
     // caminho que continua.
     // Long.toString explícito: a conversão implícita de long na concatenação não tem especificação no OpenJML.
-    private void requireVisible(RequestEntity request, long id, UserEntity viewer) {
+    /*@ private exceptional_behavior
+      @   requires request == null;
+      @   assignable \nothing;
+      @   signals_only EntityNotFoundException;
+      @ also private exceptional_behavior
+      @   requires request != null && !canView(viewer, request);
+      @   assignable \nothing;
+      @   signals_only UnauthorizedAccessException;
+      @ also private normal_behavior
+      @   requires request != null && canView(viewer, request);
+      @   assignable \nothing;
+      @*/
+    private void requireVisible(/*@ nullable @*/ RequestEntity request, long id, UserEntity viewer) {
         if (request == null) {
             throw new EntityNotFoundException("Solicitação não encontrado com id='" + Long.toString(id) + "'");
         }
