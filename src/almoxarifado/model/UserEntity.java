@@ -38,6 +38,9 @@ public class UserEntity {
     //@     ensures \result == passwordHash;
     public /*@ pure @*/ String getPasswordHash() { return passwordHash; }
 
+    //@ public normal_behavior
+    //@     assignable this.passwordHash;
+    //@     ensures this.passwordHash == passwordHash;
     public void setPasswordHash(String passwordHash) { this.passwordHash = passwordHash; }
 
     //@ public normal_behavior

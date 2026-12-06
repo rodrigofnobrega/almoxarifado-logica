@@ -16,7 +16,7 @@ import java.util.List;
 
 public class UserService {
     private static final String EMAIL_REGEX = "^[a-zA-Z0-9._%+-]+@gmail\\.com$";
-    private static final int MIN_PASSWORD_LENGTH = 5;
+    private static final /*@ spec_public @*/ int MIN_PASSWORD_LENGTH = 5;
 
     private final /*@ spec_public @*/ List<UserEntity> users = new ArrayList<>();
     private /*@ spec_public @*/ long nextId = 1;
@@ -180,7 +180,43 @@ public class UserService {
         return result;
     }
 
-    public void updatePassword(String currentPassword, String newPassword, String confirmPassword, long id) {
+    /*@ public exceptional_behavior
+      @   requires newPassword == null || !newPassword.equals(confirmPassword);
+      @   assignable \nothing;
+      @   signals_only PasswordInvalidException;
+      @ also public exceptional_behavior
+      @   requires newPassword != null && newPassword.equals(confirmPassword);
+      @   requires newPassword.length() < MIN_PASSWORD_LENGTH;
+      @   assignable \nothing;
+      @   signals_only PasswordInvalidException;
+      @ also public exceptional_behavior
+      @   requires newPassword != null && newPassword.equals(confirmPassword)
+      @            && newPassword.length() >= MIN_PASSWORD_LENGTH;
+      @   requires (\forall int i; 0 <= i && i < users.size(); users.get(i) != null);
+      @   requires (\forall int i; 0 <= i && i < users.size(); users.get(i).id != id);
+      @   assignable \nothing;
+      @   signals_only EntityNotFoundException;
+      @ also public exceptional_behavior
+      @   requires newPassword != null && newPassword.equals(confirmPassword)
+      @            && newPassword.length() >= MIN_PASSWORD_LENGTH;
+      @   requires (\forall int i; 0 <= i && i < users.size(); users.get(i) != null);
+      @   requires (\exists int i; 0 <= i && i < users.size(); users.get(i).id == id);
+      @   old UserEntity target = findById(id);
+      @   requires !target.passwordHash.equals(hash(currentPassword));
+      @   assignable \nothing;
+      @   signals_only PasswordInvalidException;
+      @ also public normal_behavior
+      @   requires newPassword != null && newPassword.equals(confirmPassword)
+      @            && newPassword.length() >= MIN_PASSWORD_LENGTH;
+      @   requires (\forall int i; 0 <= i && i < users.size(); users.get(i) != null);
+      @   requires (\exists int i; 0 <= i && i < users.size(); users.get(i).id == id);
+      @   old UserEntity target = findById(id);
+      @   requires target.passwordHash.equals(hash(currentPassword));
+      @   assignable target.passwordHash;
+      @   ensures target.passwordHash.equals(\old(hash(newPassword)));
+      @*/
+    public void updatePassword(String currentPassword, /*@ nullable @*/ String newPassword,
+                               /*@ nullable @*/ String confirmPassword, long id) {
         validateNewPassword(newPassword, confirmPassword);
 
         UserEntity user = findById(id);
@@ -343,7 +379,22 @@ public class UserService {
     // Os throws de updatePassword ficam em métodos separados: lançados direto, o ESC esquece o conteúdo de users e
     // deixa de ligar o hash do contrato à chamada no código.
     // Integer.toString explícito: a conversão implícita de int na concatenação não tem especificação no OpenJML.
-    private static void validateNewPassword(String newPassword, String confirmPassword) {
+    /*@ private exceptional_behavior
+      @   requires newPassword == null || !newPassword.equals(confirmPassword);
+      @   assignable \nothing;
+      @   signals_only PasswordInvalidException;
+      @ also private exceptional_behavior
+      @   requires newPassword != null && newPassword.equals(confirmPassword);
+      @   requires newPassword.length() < MIN_PASSWORD_LENGTH;
+      @   assignable \nothing;
+      @   signals_only PasswordInvalidException;
+      @ also private normal_behavior
+      @   requires newPassword != null && newPassword.equals(confirmPassword)
+      @            && newPassword.length() >= MIN_PASSWORD_LENGTH;
+      @   assignable \nothing;
+      @*/
+    private static void validateNewPassword(/*@ nullable @*/ String newPassword,
+                                            /*@ nullable @*/ String confirmPassword) {
         if (newPassword == null || !newPassword.equals(confirmPassword)) {
             throw new PasswordInvalidException("Nova senha não é igual a confirma senha");
         }
@@ -353,6 +404,14 @@ public class UserService {
         }
     }
 
+    /*@ private normal_behavior
+      @   requires user.passwordHash.equals(hash(currentPassword));
+      @   assignable \nothing;
+      @ also private exceptional_behavior
+      @   requires !user.passwordHash.equals(hash(currentPassword));
+      @   assignable \nothing;
+      @   signals_only PasswordInvalidException;
+      @*/
     private static void requireCurrentPassword(UserEntity user, String currentPassword) {
         if (!user.getPasswordHash().equals(hash(currentPassword))) {
             throw new PasswordInvalidException("Senha atual é inválida");
