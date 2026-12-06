@@ -39,13 +39,21 @@ public class RecordService {
         return result;
     }
 
-    public RecordEntity findById(long id) {
-        for (RecordEntity record : records) {
-            if (record.getId() == id) {
-                return record;
-            }
+    /*@ public normal_behavior
+      @   requires (\forall int i; 0 <= i && i < records.size(); records.get(i) != null);
+      @   requires (\exists int i; 0 <= i && i < records.size(); records.get(i).id == id);
+      @   ensures records.contains(\result) && \result.id == id;
+      @ also public exceptional_behavior
+      @   requires (\forall int i; 0 <= i && i < records.size(); records.get(i) != null);
+      @   requires (\forall int i; 0 <= i && i < records.size(); records.get(i).id != id);
+      @   signals_only EntityNotFoundException;
+      @*/
+    public /*@ pure @*/ RecordEntity findById(long id) {
+        /*@ nullable @*/ RecordEntity record = findByIdOrNull(id);
+        if (record == null) {
+            throw new EntityNotFoundException("Registro não encontrado com o id informado.");
         }
-        throw new EntityNotFoundException("Registro não encontrado com o id='" + id + "'");
+        return record;
     }
 
     public List<RecordEntity> findByItem(long itemId) {
@@ -66,5 +74,24 @@ public class RecordService {
             }
         }
         return result;
+    }
+
+    /*@ private normal_behavior
+      @   requires (\forall int i; 0 <= i && i < records.size(); records.get(i) != null);
+      @   ensures \result == null ==> (\forall int i; 0 <= i && i < records.size(); records.get(i).id != id);
+      @   ensures \result != null ==> records.contains(\result) && \result.id == id;
+      @   ensures \result != null ==> (\exists int i; 0 <= i && i < records.size(); records.get(i) == \result);
+      @*/
+    private /*@ pure nullable @*/ RecordEntity findByIdOrNull(long id) {
+        //@ maintaining 0 <= i;
+        //@ maintaining (\forall int k; 0 <= k && k < i; records.get(k).id != id);
+        //@ decreasing records.size() - i;
+        for (int i = 0; i < records.size(); i++) {
+            RecordEntity record = records.get(i);
+            if (record.getId() == id) {
+                return record;
+            }
+        }
+        return null;
     }
 }

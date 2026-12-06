@@ -23,7 +23,9 @@ public class RecordEntity {
         this.date = LocalDateTime.now();
     }
 
-    public long getId() { return id; }
+    //@ public normal_behavior
+    //@     ensures \result == id;
+    public /*@ pure @*/ long getId() { return id; }
 
     public UserEntity getUser() { return user; }
 
