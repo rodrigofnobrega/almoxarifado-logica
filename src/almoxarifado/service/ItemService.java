@@ -148,20 +148,43 @@ public class ItemService {
       @*/
     public ItemEntity createItem(String name, int quantity, int minimumStockLevel, String type,
                                  /*@ nullable @*/ Long assetCode, UserEntity createdBy) {
-        validateNewItem(name, quantity, minimumStockLevel, type, assetCode);
-
-        /*@ nullable @*/ ItemEntity item = assetCode != null ? findByCodeOrNull(assetCode) : findByNameOrNull(name);
+        /*@ nullable @*/ ItemEntity item = findForRegister(name, quantity, minimumStockLevel, type, assetCode);
 
         if (item != null) {
-            requireSameNameForCode(assetCode, name, item);
-            item.increaseQuantity(quantity);
-            item.setUpdatedAt(LocalDateTime.now());
+            item.restock(quantity);
         } else {
             item = new ItemEntity(nextId++, name, assetCode, quantity, minimumStockLevel, type, createdBy);
             items.add(item);
         }
 
         item.setAvailable(true);
+        return item;
+    }
+
+    /** Item em que o cadastro soma a quantidade (mesmo código, ou mesmo nome sem código); null se for item novo. */
+    /*@ public exceptional_behavior
+      @   requires name == null || type == null || quantity <= 0 || minimumStockLevel < 0
+      @            || (assetCode != null && assetCode.longValue() < 0);
+      @   assignable \nothing;
+      @   signals_only OperationErrorException;
+      @ also public behavior
+      @   requires name != null && type != null && quantity > 0 && minimumStockLevel >= 0
+      @            && (assetCode == null || assetCode.longValue() >= 0);
+      @   requires (\forall int i; 0 <= i && i < items.size(); items.get(i) != null);
+      @   old nullable ItemEntity existing = assetCode != null ? findByCodeOrNull(assetCode.longValue()) : findByNameOrNull(name);
+      @   assignable \nothing;
+      @   ensures \result == existing;
+      @   signals_only OperationErrorException;
+      @*/
+    public /*@ nullable @*/ ItemEntity findForRegister(String name, int quantity, int minimumStockLevel, String type,
+                                                       /*@ nullable @*/ Long assetCode) {
+        validateNewItem(name, quantity, minimumStockLevel, type, assetCode);
+
+        /*@ nullable @*/ ItemEntity item = assetCode != null ? findByCodeOrNull(assetCode) : findByNameOrNull(name);
+
+        if (item != null) {
+            requireSameNameForCode(assetCode, name, item);
+        }
         return item;
     }
 
@@ -451,7 +474,7 @@ public class ItemService {
         }
     }
 
-    // Os throws de createItem ficam em métodos separados: lançados direto, o ESC esquece o conteúdo de items.
+    // Os throws de findForRegister ficam em métodos separados: lançados direto, o ESC esquece o conteúdo de items.
     /*@ private behavior
       @   assignable \nothing;
       @   ensures name != null && type != null && quantity > 0 && minimumStockLevel >= 0

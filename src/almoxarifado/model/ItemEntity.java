@@ -149,6 +149,22 @@ public class ItemEntity {
 
     /*@ public normal_behavior
       @   requires amount > 0;
+      @   requires amount < Integer.MAX_VALUE - quantity;
+      @   assignable this.quantity, this.available, this.updatedAt;
+      @   ensures quantity == \old(quantity) + amount;
+      @   ensures available;
+      @ also public exceptional_behavior
+      @   requires amount <= 0;
+      @   assignable \nothing;
+      @   signals_only OperationErrorException;
+      @*/
+    public void restock(int amount) {
+        increaseQuantity(amount);
+        updatedAt = LocalDateTime.now();
+    }
+
+    /*@ public normal_behavior
+      @   requires amount > 0;
       @   requires amount <= quantity;
       @   assignable this.quantity, this.available;
       @   ensures quantity == \old(quantity) - amount;
