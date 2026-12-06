@@ -1,5 +1,7 @@
 package almoxarifado.model;
 
+import almoxarifado.exception.OperationErrorException;
+
 import java.time.LocalDateTime;
 
 public class ItemEntity {
@@ -115,6 +117,56 @@ public class ItemEntity {
     //@     assignable this.lastRecord;
     //@     ensures this.lastRecord == lastRecord;
     public void setLastRecord(RecordEntity lastRecord) { this.lastRecord = lastRecord; }
+
+    // Alterações de quantidade ficam na entidade: com 'assignable this.campo' o ESC aplica o frame em quem chama;
+    // com 'assignable item.campo' (item recebido como parâmetro) o chamador fica inviável.
+    /*@ public normal_behavior
+      @   requires amount > 0;
+      @   requires amount < Integer.MAX_VALUE - quantity;
+      @   assignable this.quantity, this.available;
+      @   ensures quantity == \old(quantity) + amount;
+      @   ensures available;
+      @ also public exceptional_behavior
+      @   requires amount <= 0;
+      @   assignable \nothing;
+      @   signals_only OperationErrorException;
+      @*/
+    public void increaseQuantity(int amount) {
+        if (amount <= 0) {
+            throw new OperationErrorException();
+        }
+        quantity = quantity + amount;
+        available = true;
+    }
+
+    /*@ public normal_behavior
+      @   requires amount > 0;
+      @   requires amount <= quantity;
+      @   assignable this.quantity, this.available;
+      @   ensures quantity == \old(quantity) - amount;
+      @   ensures available == (\old(available) && quantity > 0);
+      @ also public exceptional_behavior
+      @   requires amount <= 0;
+      @   assignable \nothing;
+      @   signals_only OperationErrorException;
+      @ also public exceptional_behavior
+      @   requires amount > 0;
+      @   requires amount > quantity;
+      @   assignable \nothing;
+      @   signals_only OperationErrorException;
+      @*/
+    public void decreaseQuantity(int amount) {
+        if (amount <= 0) {
+            throw new OperationErrorException();
+        }
+        if (amount > quantity) {
+            throw new OperationErrorException("Não há itens disponiveis suficientes para realizar a exclusão.");
+        }
+        quantity = quantity - amount;
+        if (quantity == 0) {
+            available = false;
+        }
+    }
 
     @Override
     public String toString() {

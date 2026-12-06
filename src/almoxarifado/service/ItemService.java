@@ -37,7 +37,7 @@ public class ItemService {
       @   requires (\forall int i; 0 <= i && i < items.size(); items.get(i).id != id);
       @   signals_only EntityNotFoundException;
       @*/
-    public /*@ pure @*/ ItemEntity findById(long id) {
+    public /*@ spec_pure @*/ ItemEntity findById(long id) {
         /*@ nullable @*/ ItemEntity item = findByIdOrNull(id);
         requireFound(item, "Item não encontrado com o id informado.");
         return item;
@@ -101,7 +101,7 @@ public class ItemService {
             if (assetCode != null && !name.equalsIgnoreCase(item.getName())) {
                 throw new OperationErrorException("Encontrado outro item com nome diferente e mesmo código patrimonial.");
             }
-            increaseQuantity(item, quantity);
+            item.increaseQuantity(quantity);
             item.setUpdatedAt(LocalDateTime.now());
         } else {
             item = new ItemEntity(nextId++, name, assetCode, quantity, minimumStockLevel, type, createdBy);
@@ -174,7 +174,7 @@ public class ItemService {
 
         boolean wasAboveMinimum = item.getQuantity() > item.getMinimumStockLevel();
 
-        decreaseQuantity(item, quantity);
+        item.decreaseQuantity(quantity);
 
         return wasAboveMinimum && isLowStock(item);
     }
@@ -238,55 +238,6 @@ public class ItemService {
             }
         }
         return total;
-    }
-
-    /*@
-    @private normal_behavior
-    @   requires quantity > 0;
-    @   requires quantity < Integer.MAX_VALUE - item.getQuantity();
-    @   assignable item.quantity, item.available;
-    @   ensures item.getQuantity() == \old(item.getQuantity()) + quantity;
-    @   ensures item.isAvailable() == true;
-    @also private exceptional_behavior
-    @   requires quantity <= 0;
-    @   assignable \nothing;
-    @   signals_only OperationErrorException;
-    @*/
-    private void increaseQuantity(ItemEntity item, int quantity) {
-        if (quantity <= 0) {
-            throw new OperationErrorException();
-        }
-        item.setQuantity(item.getQuantity() + quantity);
-        item.setAvailable(true);
-    }
-
-    /*@ private normal_behavior
-    @   requires quantity > 0;
-    @   requires quantity <= item.getQuantity();
-    @   assignable item.quantity, item.available;
-    @   ensures item.getQuantity() == \old(item.getQuantity()) - quantity;
-    @   ensures item.isAvailable() == (\old(item.isAvailable()) && item.getQuantity() > 0);
-    @ also private exceptional_behavior
-    @   requires quantity <= 0;
-    @   assignable \nothing;
-    @   signals_only OperationErrorException;
-    @ also private exceptional_behavior
-    @   requires quantity > 0;
-    @   requires quantity > item.getQuantity();
-    @   assignable \nothing;
-    @   signals_only OperationErrorException;
-    @*/
-    private void decreaseQuantity(ItemEntity item, int quantity) {
-        if (quantity <= 0) {
-            throw new OperationErrorException();
-        }
-        if (quantity > item.getQuantity()) {
-            throw new OperationErrorException("Não há itens disponiveis suficientes para realizar a exclusão.");
-        }
-        item.setQuantity(item.getQuantity() - quantity);
-        if (item.getQuantity() == 0) {
-            item.setAvailable(false);
-        }
     }
 
     /*@ private normal_behavior
@@ -379,4 +330,5 @@ public class ItemService {
             throw new EntityNotFoundException(message);
         }
     }
+
 }
