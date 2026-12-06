@@ -7,12 +7,12 @@ public class RequestEntity {
     private /*@ spec_public @*/ RequestStatusEnum status;
     private final String description;
     private final LocalDateTime createdAt;
-    private LocalDateTime updatedAt;
+    private /*@ spec_public @*/ LocalDateTime updatedAt;
     private final int quantity;
-    private String adminComment;
+    private /*@ spec_public nullable @*/ String adminComment;
     private final /*@ spec_public @*/ UserEntity user;
     private final /*@ spec_public @*/ ItemEntity item;
-    private UserEntity decidedBy;
+    private /*@ spec_public nullable @*/ UserEntity decidedBy;
 
     public RequestEntity(long id, RequestStatusEnum status, String description, int quantity,
                          UserEntity user, ItemEntity item) {
@@ -34,6 +34,9 @@ public class RequestEntity {
     //@     ensures \result == status;
     public /*@ pure @*/ RequestStatusEnum getStatus() { return status; }
 
+    //@ public normal_behavior
+    //@     assignable this.status;
+    //@     ensures this.status == status;
     public void setStatus(RequestStatusEnum status) { this.status = status; }
 
     public String getDescription() { return description; }
@@ -42,13 +45,19 @@ public class RequestEntity {
 
     public LocalDateTime getUpdatedAt() { return updatedAt; }
 
+    //@ public normal_behavior
+    //@     assignable this.updatedAt;
+    //@     ensures this.updatedAt == updatedAt;
     public void setUpdatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; }
 
     public int getQuantity() { return quantity; }
 
     public String getAdminComment() { return adminComment; }
 
-    public void setAdminComment(String adminComment) { this.adminComment = adminComment; }
+    //@ public normal_behavior
+    //@     assignable this.adminComment;
+    //@     ensures this.adminComment == adminComment;
+    public void setAdminComment(/*@ nullable @*/ String adminComment) { this.adminComment = adminComment; }
 
     //@ public normal_behavior
     //@     ensures \result == user;
@@ -60,7 +69,10 @@ public class RequestEntity {
 
     public UserEntity getDecidedBy() { return decidedBy; }
 
-    public void setDecidedBy(UserEntity decidedBy) { this.decidedBy = decidedBy; }
+    //@ public normal_behavior
+    //@     assignable this.decidedBy;
+    //@     ensures this.decidedBy == decidedBy;
+    public void setDecidedBy(/*@ nullable @*/ UserEntity decidedBy) { this.decidedBy = decidedBy; }
 
     // Fora do ESC: o contrato herdado de Object.toString exige \result.chars == modelString, que nenhuma
     // sobrescrita consegue provar (falha até com return "x").

@@ -280,8 +280,18 @@ public class RequestService {
         }
     }
 
-    private void updateRequest(RequestEntity request, RequestStatusEnum status, String adminComment,
-                               UserEntity decidedBy) {
+    /*@ private exceptional_behavior
+      @   requires request.status == status || request.status != RequestStatusEnum.PENDENTE;
+      @   assignable \nothing;
+      @   signals_only ModifyStatusException;
+      @ also private normal_behavior
+      @   requires request.status != status && request.status == RequestStatusEnum.PENDENTE;
+      @   assignable request.status, request.adminComment, request.updatedAt, request.decidedBy;
+      @   ensures request.status == status && request.adminComment == adminComment
+      @           && request.decidedBy == decidedBy;
+      @*/
+    private void updateRequest(RequestEntity request, RequestStatusEnum status, /*@ nullable @*/ String adminComment,
+                               /*@ nullable @*/ UserEntity decidedBy) {
         validateRequestStatus(request, status);
 
         request.setStatus(status);
