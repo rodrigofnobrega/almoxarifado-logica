@@ -66,6 +66,34 @@ public class RequestService {
         request.update(RequestStatusEnum.RECUSADO, adminComment, admin);
     }
 
+    /*@ public exceptional_behavior
+      @   requires (\forall int i; 0 <= i && i < requests.size(); requests.get(i) != null);
+      @   requires (\forall int i; 0 <= i && i < requests.size(); requests.get(i).id != id);
+      @   assignable \nothing;
+      @   signals_only EntityNotFoundException;
+      @ also public exceptional_behavior
+      @   requires (\forall int i; 0 <= i && i < requests.size(); requests.get(i) != null);
+      @   requires (\exists int i; 0 <= i && i < requests.size(); requests.get(i).id == id);
+      @   old RequestEntity target = findByIdOrNull(id);
+      @   requires !canView(user, target);
+      @   assignable \nothing;
+      @   signals_only UnauthorizedAccessException;
+      @ also public exceptional_behavior
+      @   requires (\forall int i; 0 <= i && i < requests.size(); requests.get(i) != null);
+      @   requires (\exists int i; 0 <= i && i < requests.size(); requests.get(i).id == id);
+      @   old RequestEntity target = findByIdOrNull(id);
+      @   requires canView(user, target) && target.status != RequestStatusEnum.PENDENTE;
+      @   assignable \nothing;
+      @   signals_only almoxarifado.exception.ModifyStatusException;
+      @ also public normal_behavior
+      @   requires (\forall int i; 0 <= i && i < requests.size(); requests.get(i) != null);
+      @   requires (\exists int i; 0 <= i && i < requests.size(); requests.get(i).id == id);
+      @   old RequestEntity target = findByIdOrNull(id);
+      @   requires canView(user, target) && target.status == RequestStatusEnum.PENDENTE;
+      @   assignable target.status, target.adminComment, target.updatedAt, target.decidedBy;
+      @   ensures target.status == RequestStatusEnum.CANCELADO && target.adminComment == null
+      @           && target.decidedBy == null;
+      @*/
     public void cancel(long id, UserEntity user) {
         RequestEntity request = findById(id, user);
 
