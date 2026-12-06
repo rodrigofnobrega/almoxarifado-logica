@@ -147,7 +147,17 @@ public class RequestService {
         return viewer.isAdmin() || request.getUser().getId() == viewer.getId();
     }
 
-    private RequestEntity findByIdOrNull(long id) {
+    /*@ private normal_behavior
+      @   requires (\forall int i; 0 <= i && i < requests.size(); requests.get(i) != null);
+      @   ensures \result == null ==> (\forall int i; 0 <= i && i < requests.size(); requests.get(i).id != id);
+      @   ensures \result != null ==> requests.contains(\result) && \result.id == id;
+      @   ensures \result != null ==> (\exists int i; 0 <= i && i < requests.size(); requests.get(i) == \result
+      @                                 && (\forall int k; 0 <= k && k < i; requests.get(k).id != id));
+      @*/
+    private /*@ spec_public spec_pure nullable @*/ RequestEntity findByIdOrNull(long id) {
+        //@ maintaining 0 <= i;
+        //@ maintaining (\forall int k; 0 <= k && k < i; requests.get(k).id != id);
+        //@ decreasing requests.size() - i;
         for (int i = 0; i < requests.size(); i++) {
             RequestEntity request = requests.get(i);
             if (request.getId() == id) {

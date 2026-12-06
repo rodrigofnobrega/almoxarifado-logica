@@ -3,7 +3,7 @@ package almoxarifado.model;
 import java.time.LocalDateTime;
 
 public class RequestEntity {
-    private final long id;
+    private final /*@ spec_public @*/ long id;
     private /*@ spec_public @*/ RequestStatusEnum status;
     private final String description;
     private final LocalDateTime createdAt;
@@ -26,7 +26,9 @@ public class RequestEntity {
         this.updatedAt = this.createdAt;
     }
 
-    public long getId() { return id; }
+    //@ public normal_behavior
+    //@     ensures \result == id;
+    public /*@ pure @*/ long getId() { return id; }
 
     //@ public normal_behavior
     //@     ensures \result == status;
