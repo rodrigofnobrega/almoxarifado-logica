@@ -14,7 +14,7 @@ import java.util.List;
 
 public class ItemService {
     private final /*@ spec_public @*/ List<ItemEntity> items = new ArrayList<>();
-    private long nextId = 1;
+    private /*@ spec_public @*/ long nextId = 1;
 
     public List<ItemEntity> findAllItems(String searchQuery) {
         List<ItemEntity> result = new ArrayList<>();
@@ -83,24 +83,49 @@ public class ItemService {
      * Cadastra um item. Se já existir item com o mesmo código patrimonial (ou, sem código, com o mesmo nome),
      * a quantidade é somada ao existente. Mesmo código com nome diferente é rejeitado.
      */
-    public ItemEntity createItem(String name, int quantity, int minimumStockLevel, String type, Long assetCode,
-                                 UserEntity createdBy) {
-        if (name == null || name.isBlank() || type == null || type.isBlank()) {
-            throw new OperationErrorException("Nome e tipo do item não podem ser vazios.");
-        }
-        if (quantity <= 0) {
-            throw new OperationErrorException("Quantidade deve ser positiva.");
-        }
-        if (minimumStockLevel < 0 || (assetCode != null && assetCode < 0)) {
-            throw new OperationErrorException("Estoque mínimo e código patrimonial não podem ser negativos.");
-        }
+    /*@ public exceptional_behavior
+      @   requires name == null || type == null || quantity <= 0 || minimumStockLevel < 0
+      @            || (assetCode != null && assetCode.longValue() < 0);
+      @   assignable \nothing;
+      @   signals_only OperationErrorException;
+      @ also public behavior
+      @   requires name != null && type != null && quantity > 0 && minimumStockLevel >= 0
+      @            && (assetCode == null || assetCode.longValue() >= 0);
+      @   requires (\forall int i; 0 <= i && i < items.size(); items.get(i) != null);
+      @   old nullable ItemEntity existing = assetCode != null ? findByCodeOrNull(assetCode.longValue()) : findByNameOrNull(name);
+      @   requires existing == null;
+      @   requires nextId < Long.MAX_VALUE;
+      @   assignable nextId, items.values;
+      @   ensures \fresh(\result) && items.contains(\result);
+      @   ensures items.size() == \old(items.size()) + 1;
+      @   ensures \result.id == \old(nextId) && nextId == \old(nextId) + 1;
+      @   ensures \result.name == name && \result.type == type;
+      @   ensures \result.quantity == quantity && \result.minimumStockLevel == minimumStockLevel;
+      @   ensures \result.hasAssetCode == (assetCode != null);
+      @   ensures assetCode != null ==> \result.assetCode == assetCode.longValue();
+      @   ensures \result.available;
+      @   signals_only OperationErrorException;
+      @ also public behavior
+      @   requires name != null && type != null && quantity > 0 && minimumStockLevel >= 0
+      @            && (assetCode == null || assetCode.longValue() >= 0);
+      @   requires (\forall int i; 0 <= i && i < items.size(); items.get(i) != null);
+      @   old nullable ItemEntity existing = assetCode != null ? findByCodeOrNull(assetCode.longValue()) : findByNameOrNull(name);
+      @   requires existing != null;
+      @   requires quantity < Integer.MAX_VALUE - existing.quantity;
+      @   assignable existing.quantity, existing.available, existing.updatedAt;
+      @   ensures \result == existing;
+      @   ensures existing.quantity == \old(existing.quantity) + quantity;
+      @   ensures existing.available;
+      @   signals_only OperationErrorException;
+      @*/
+    public ItemEntity createItem(String name, int quantity, int minimumStockLevel, String type,
+                                 /*@ nullable @*/ Long assetCode, UserEntity createdBy) {
+        validateNewItem(name, quantity, minimumStockLevel, type, assetCode);
 
-        ItemEntity item = assetCode != null ? findByCodeOrNull(assetCode) : findByNameOrNull(name);
+        /*@ nullable @*/ ItemEntity item = assetCode != null ? findByCodeOrNull(assetCode) : findByNameOrNull(name);
 
         if (item != null) {
-            if (assetCode != null && !name.equalsIgnoreCase(item.getName())) {
-                throw new OperationErrorException("Encontrado outro item com nome diferente e mesmo código patrimonial.");
-            }
+            requireSameNameForCode(assetCode, name, item);
             item.increaseQuantity(quantity);
             item.setUpdatedAt(LocalDateTime.now());
         } else {
@@ -278,7 +303,7 @@ public class ItemService {
       @   ensures \result != null ==> (\exists int i; 0 <= i && i < items.size(); items.get(i) == \result
       @                                 && (\forall int k; 0 <= k && k < i; !items.get(k).name.equals(name)));
       @*/
-    private /*@ pure nullable @*/ ItemEntity findByNameOrNull(String name) {
+    private /*@ spec_public spec_pure nullable @*/ ItemEntity findByNameOrNull(String name) {
         //@ maintaining 0 <= i;
         //@ maintaining (\forall int k; 0 <= k && k < i; !items.get(k).name.equals(name));
         //@ decreasing items.size() - i;
@@ -299,7 +324,7 @@ public class ItemService {
       @   ensures \result != null ==> (\exists int i; 0 <= i && i < items.size(); items.get(i) == \result
       @                                 && (\forall int k; 0 <= k && k < i; !(items.get(k).hasAssetCode && items.get(k).assetCode == assetCode)));
       @*/
-    private /*@ pure nullable @*/ ItemEntity findByCodeOrNull(long assetCode) {
+    private /*@ spec_public spec_pure nullable @*/ ItemEntity findByCodeOrNull(long assetCode) {
         //@ maintaining 0 <= i;
         //@ maintaining (\forall int k; 0 <= k && k < i; !(items.get(k).hasAssetCode && items.get(k).assetCode == assetCode));
         //@ decreasing items.size() - i;
@@ -362,4 +387,48 @@ public class ItemService {
         }
     }
 
+    // Os throws de createItem ficam em métodos separados: lançados direto, o ESC esquece o conteúdo de items.
+    /*@ private behavior
+      @   assignable \nothing;
+      @   ensures name != null && type != null && quantity > 0 && minimumStockLevel >= 0
+      @           && (assetCode == null || assetCode.longValue() >= 0);
+      @   signals_only OperationErrorException;
+      @*/
+    private static void validateNewItem(/*@ nullable @*/ String name, int quantity, int minimumStockLevel,
+                                        /*@ nullable @*/ String type, /*@ nullable @*/ Long assetCode) {
+        if (name == null || isBlank(name) || type == null || isBlank(type)) {
+            throw new OperationErrorException("Nome e tipo do item não podem ser vazios.");
+        }
+        if (quantity <= 0) {
+            throw new OperationErrorException("Quantidade deve ser positiva.");
+        }
+        if (minimumStockLevel < 0 || (assetCode != null && assetCode < 0)) {
+            throw new OperationErrorException("Estoque mínimo e código patrimonial não podem ser negativos.");
+        }
+    }
+
+    /*@ private behavior
+      @   assignable \nothing;
+      @   signals_only OperationErrorException;
+      @*/
+    private static void requireSameNameForCode(/*@ nullable @*/ Long assetCode, String name, ItemEntity item) {
+        if (assetCode != null && !name.equalsIgnoreCase(item.getName())) {
+            throw new OperationErrorException("Encontrado outro item com nome diferente e mesmo código patrimonial.");
+        }
+    }
+
+    // String.isBlank não tem especificação no OpenJML; sem ela o ESC trata a chamada como 'assignable \everything'.
+    /*@ private normal_behavior
+      @   ensures true;
+      @*/
+    private static /*@ pure @*/ boolean isBlank(String text) {
+        //@ maintaining 0 <= i && i <= text.length();
+        //@ decreasing text.length() - i;
+        for (int i = 0; i < text.length(); i++) {
+            if (!Character.isWhitespace(text.charAt(i))) {
+                return false;
+            }
+        }
+        return true;
+    }
 }
