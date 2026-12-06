@@ -190,8 +190,8 @@ public class ItemService {
       @   assignable target.name, target.type, target.hasAssetCode, target.assetCode,
       @              target.minimumStockLevel, target.quantity, target.updatedAt;
       @   ensures \result == target;
-      @   ensures (name != null && !\old(isBlank(name))) ? target.name == name : target.name == \old(target.name);
-      @   ensures (type != null && !\old(isBlank(type))) ? target.type == type : target.type == \old(target.type);
+      @   ensures (name != null && !\old(Search.isBlank(name))) ? target.name == name : target.name == \old(target.name);
+      @   ensures (type != null && !\old(Search.isBlank(type))) ? target.type == type : target.type == \old(target.type);
       @   ensures assetCode != null ==> target.hasAssetCode && target.assetCode == assetCode.longValue();
       @   ensures assetCode == null ==> target.hasAssetCode == \old(target.hasAssetCode)
       @                                 && target.assetCode == \old(target.assetCode);
@@ -203,8 +203,8 @@ public class ItemService {
                                  boolean hasQuantity, int quantity) {
         ItemEntity item = findById(id);
         // Calculadas antes dos setters: depois de uma escrita no heap o ESC não liga isBlank ao \old do contrato.
-        boolean changeName = name != null && !isBlank(name);
-        boolean changeType = type != null && !isBlank(type);
+        boolean changeName = name != null && !Search.isBlank(name);
+        boolean changeType = type != null && !Search.isBlank(type);
         validateUpdateValues(assetCode, hasMinimumStockLevel, minimumStockLevel, hasQuantity, quantity);
         if (assetCode != null) {
             requireNoOtherWithCode(findByCodeOrNull(assetCode), item);
@@ -445,7 +445,7 @@ public class ItemService {
       @*/
     private static void validateNewItem(/*@ nullable @*/ String name, int quantity, int minimumStockLevel,
                                         /*@ nullable @*/ String type, /*@ nullable @*/ Long assetCode) {
-        if (name == null || isBlank(name) || type == null || isBlank(type)) {
+        if (name == null || Search.isBlank(name) || type == null || Search.isBlank(type)) {
             throw new OperationErrorException("Nome e tipo do item não podem ser vazios.");
         }
         if (quantity <= 0) {
@@ -497,20 +497,5 @@ public class ItemService {
         if (other != null && other != item) {
             throw new OperationErrorException("Já existe outro item com o código patrimonial informado.");
         }
-    }
-
-    // String.isBlank não tem especificação no OpenJML; sem ela o ESC trata a chamada como 'assignable \everything'.
-    /*@ private normal_behavior
-      @   ensures true;
-      @*/
-    private static /*@ spec_public pure @*/ boolean isBlank(String text) {
-        //@ maintaining 0 <= i && i <= text.length();
-        //@ decreasing text.length() - i;
-        for (int i = 0; i < text.length(); i++) {
-            if (!Character.isWhitespace(text.charAt(i))) {
-                return false;
-            }
-        }
-        return true;
     }
 }

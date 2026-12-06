@@ -1,0 +1,11 @@
+package java.text;
+
+// O OpenJML não traz especificação para Normalizer; sem ela, normalize() vira 'assignable \everything'.
+public final class Normalizer {
+
+    //@ public normal_behavior
+    //@   requires src != null && form != null;
+    //@   assignable \nothing;
+    //@   ensures \result != null;
+    public static String normalize(CharSequence src, Normalizer.Form form);
+}
