@@ -6,7 +6,7 @@ public class UserEntity {
     private final /*@ spec_public @*/ String email;
     private String passwordHash;
     private boolean active;
-    private Role role;
+    private /*@ spec_public @*/ Role role;
 
     public UserEntity(long id, String name, String email, String passwordHash, Role role) {
         this.id = id;
@@ -42,6 +42,9 @@ public class UserEntity {
 
     public Role getRole() { return role; }
 
+    //@ public normal_behavior
+    //@     assignable this.role;
+    //@     ensures this.role == role;
     public void setRole(Role role) { this.role = role; }
 
     public boolean isAdmin() { return role == Role.ADMIN; }

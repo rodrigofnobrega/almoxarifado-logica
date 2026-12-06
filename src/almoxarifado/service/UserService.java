@@ -81,7 +81,7 @@ public class UserService {
       @   requires (\forall int i; 0 <= i && i < users.size(); !users.get(i).email.equals(email));
       @   signals_only EntityNotFoundException;
       @*/
-    public /*@ pure @*/ UserEntity findByEmail(String email) {
+    public /*@ spec_pure @*/ UserEntity findByEmail(String email) {
         /*@ nullable @*/ UserEntity user = findByEmailOrNull(email);
         if (user == null) {
             throw new EntityNotFoundException("Usuário não encontrado com email='" + email + "'");
@@ -144,6 +144,18 @@ public class UserService {
         user.setActive(true);
     }
 
+    /*@ public exceptional_behavior
+      @   requires (\forall int i; 0 <= i && i < users.size(); users.get(i) != null);
+      @   requires (\forall int i; 0 <= i && i < users.size(); !users.get(i).email.equals(email));
+      @   assignable \nothing;
+      @   signals_only EntityNotFoundException;
+      @ also public normal_behavior
+      @   requires (\forall int i; 0 <= i && i < users.size(); users.get(i) != null);
+      @   requires (\exists int i; 0 <= i && i < users.size(); users.get(i).email.equals(email));
+      @   old UserEntity target = findByEmail(email);
+      @   assignable target.role;
+      @   ensures target.role == role;
+      @*/
     public void updateRole(String email, Role role) {
         findByEmail(email).setRole(role);
     }
