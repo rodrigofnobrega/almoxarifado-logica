@@ -33,10 +33,11 @@ O ESC do projeto inteiro demora mais de 15 minutos. Para verificar só os métod
 
 ```
 openjml -esc -progress -timeout=60 -checkFeasibility=all -specspath specs -sourcepath src \
-  -method=createItem,validateNewItem,requireSameNameForCode,isBlank,findById,findByIdOrNull,findByName,findByCode,isLowStock,count,sumAvailableItemsQuantity,increaseQuantity,decreaseQuantity,findByNameOrNull,findByCodeOrNull,setLastRecord,ItemEntity,setAssetCode,setUpdatedAt,getId,updateMinimumStockLevel,requireNonNegativeMinimum,requireFound,setMinimumStockLevel,getMinimumStockLevel,deleteOrConsumeItem,updateItem,validateUpdateValues,requireNoOtherWithCode,setName,setType,ItemNotActiveException,NotAvailableQuantityException,normalize,matchesAllTokens \
+  -method=createItem,validateNewItem,requireSameNameForCode,isBlank,findById,findByIdOrNull,findByName,findByCode,isLowStock,count,sumAvailableItemsQuantity,increaseQuantity,decreaseQuantity,findByNameOrNull,findByCodeOrNull,setLastRecord,ItemEntity,setAssetCode,setUpdatedAt,getId,updateMinimumStockLevel,requireNonNegativeMinimum,requireFound,setMinimumStockLevel,getMinimumStockLevel,deleteOrConsumeItem,updateItem,validateUpdateValues,requireNoOtherWithCode,setName,setType,ItemNotActiveException,NotAvailableQuantityException,normalize,matchesAllTokens,findAllItems \
   src/almoxarifado/service/ItemService.java src/almoxarifado/service/Search.java src/almoxarifado/model/ItemEntity.java \
   src/almoxarifado/exception/ItemNotActiveException.java src/almoxarifado/exception/NotAvailableQuantityException.java
 ```
 
-Com `-checkFeasibility=all`, `Search.isBlank` termina em TIMEOUT: a especificação de `Normalizer` deixa a checagem de
-viabilidade da classe lenta demais. A prova em si passa (sem `-checkFeasibility` ela é válida em menos de 1 s).
+Com `-checkFeasibility=all`, `Search.isBlank` e `ItemService.findAllItems` terminam em TIMEOUT: a especificação de
+`Normalizer` deixa a checagem de viabilidade lenta demais. A prova em si passa (sem `-checkFeasibility` cada uma é
+válida em menos de 1 s).
