@@ -3,7 +3,7 @@ package almoxarifado.model;
 import java.time.LocalDateTime;
 
 public class ItemEntity {
-    private final long id;
+    private final /*@ spec_public @*/ long id;
     private /*@ spec_public @*/ String name;
     /*
      * Código patrimonial guardado como long + flag em vez de Long: com um campo Long e um enum alcançável
@@ -34,7 +34,9 @@ public class ItemEntity {
         this.available = true;
     }
 
-    public long getId() { return id; }
+    //@ public normal_behavior
+    //@     ensures \result == id;
+    public /*@ pure @*/ long getId() { return id; }
 
     //@ public normal_behavior
     //@     ensures \result == name;

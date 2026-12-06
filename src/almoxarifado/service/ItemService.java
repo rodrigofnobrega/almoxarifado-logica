@@ -26,13 +26,21 @@ public class ItemService {
         return result;
     }
 
-    public ItemEntity findById(long id) {
-        for (ItemEntity item : items) {
-            if (item.getId() == id) {
-                return item;
-            }
+    /*@ public normal_behavior
+      @   requires (\forall int i; 0 <= i && i < items.size(); items.get(i) != null);
+      @   requires (\exists int i; 0 <= i && i < items.size(); items.get(i).id == id);
+      @   ensures items.contains(\result) && \result.id == id;
+      @ also public exceptional_behavior
+      @   requires (\forall int i; 0 <= i && i < items.size(); items.get(i) != null);
+      @   requires (\forall int i; 0 <= i && i < items.size(); items.get(i).id != id);
+      @   signals_only EntityNotFoundException;
+      @*/
+    public /*@ pure @*/ ItemEntity findById(long id) {
+        /*@ nullable @*/ ItemEntity item = findByIdOrNull(id);
+        if (item == null) {
+            throw new EntityNotFoundException("Item não encontrado com o id informado.");
         }
-        throw new EntityNotFoundException("Item não encontrado com id=" + id);
+        return item;
     }
 
     /*@ public normal_behavior
@@ -296,6 +304,25 @@ public class ItemService {
         for (int i = 0; i < items.size(); i++) {
             ItemEntity item = items.get(i);
             if (item.getAssetCode() != null && item.getAssetCode() == assetCode) {
+                return item;
+            }
+        }
+        return null;
+    }
+
+    /*@ private normal_behavior
+      @   requires (\forall int i; 0 <= i && i < items.size(); items.get(i) != null);
+      @   ensures \result == null ==> (\forall int i; 0 <= i && i < items.size(); items.get(i).id != id);
+      @   ensures \result != null ==> items.contains(\result) && \result.id == id;
+      @   ensures \result != null ==> (\exists int i; 0 <= i && i < items.size(); items.get(i) == \result);
+      @*/
+    private /*@ pure nullable @*/ ItemEntity findByIdOrNull(long id) {
+        //@ maintaining 0 <= i;
+        //@ maintaining (\forall int k; 0 <= k && k < i; items.get(k).id != id);
+        //@ decreasing items.size() - i;
+        for (int i = 0; i < items.size(); i++) {
+            ItemEntity item = items.get(i);
+            if (item.getId() == id) {
                 return item;
             }
         }
