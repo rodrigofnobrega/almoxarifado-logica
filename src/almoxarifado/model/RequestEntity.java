@@ -57,7 +57,9 @@ public class RequestEntity {
     //@     ensures this.updatedAt == updatedAt;
     public void setUpdatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; }
 
-    public int getQuantity() { return quantity; }
+    //@ public normal_behavior
+    //@     ensures \result == quantity;
+    public /*@ pure @*/ int getQuantity() { return quantity; }
 
     public String getAdminComment() { return adminComment; }
 

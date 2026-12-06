@@ -67,7 +67,94 @@ public class RequestService {
      *
      * @return true se o consumo gerou aviso de estoque baixo.
      */
-    public boolean accept(long id, String adminComment, UserEntity admin) {
+    // Caso normal sem ensures: o ESC não aplica aqui o frame de toConsume (campos do item buscado) e o caminho depois
+    // da chamada fica inviável; qualquer pós-condição passaria, até 'ensures false'.
+    /*@ public exceptional_behavior
+      @   requires (\forall int i; 0 <= i && i < requests.size(); requests.get(i) != null);
+      @   requires (\forall int i; 0 <= i && i < requests.size(); requests.get(i).id != id);
+      @   assignable \nothing;
+      @   signals_only EntityNotFoundException;
+      @ also public exceptional_behavior
+      @   requires (\forall int i; 0 <= i && i < requests.size(); requests.get(i) != null);
+      @   requires (\exists int i; 0 <= i && i < requests.size(); requests.get(i).id == id);
+      @   old RequestEntity target = findByIdOrNull(id);
+      @   requires !canView(admin, target);
+      @   assignable \nothing;
+      @   signals_only UnauthorizedAccessException;
+      @ also public exceptional_behavior
+      @   requires (\forall int i; 0 <= i && i < requests.size(); requests.get(i) != null);
+      @   requires (\exists int i; 0 <= i && i < requests.size(); requests.get(i).id == id);
+      @   old RequestEntity target = findByIdOrNull(id);
+      @   requires canView(admin, target) && target.status != RequestStatusEnum.PENDENTE;
+      @   assignable \nothing;
+      @   signals_only almoxarifado.exception.ModifyStatusException;
+      @ also public exceptional_behavior
+      @   requires (\forall int i; 0 <= i && i < requests.size(); requests.get(i) != null);
+      @   requires (\exists int i; 0 <= i && i < requests.size(); requests.get(i).id == id);
+      @   old RequestEntity target = findByIdOrNull(id);
+      @   requires canView(admin, target) && target.status == RequestStatusEnum.PENDENTE;
+      @   requires (\forall int i; 0 <= i && i < operationService.itemService.items.size();
+      @                operationService.itemService.items.get(i) != null);
+      @   requires (\forall int i; 0 <= i && i < operationService.itemService.items.size();
+      @                operationService.itemService.items.get(i).id != target.item.id);
+      @   assignable \nothing;
+      @   signals_only EntityNotFoundException;
+      @ also public exceptional_behavior
+      @   requires (\forall int i; 0 <= i && i < requests.size(); requests.get(i) != null);
+      @   requires (\exists int i; 0 <= i && i < requests.size(); requests.get(i).id == id);
+      @   old RequestEntity target = findByIdOrNull(id);
+      @   requires canView(admin, target) && target.status == RequestStatusEnum.PENDENTE;
+      @   requires (\forall int i; 0 <= i && i < operationService.itemService.items.size();
+      @                operationService.itemService.items.get(i) != null);
+      @   requires (\exists int i; 0 <= i && i < operationService.itemService.items.size();
+      @                operationService.itemService.items.get(i).id == target.item.id);
+      @   old ItemEntity stock = operationService.itemService.findById(target.item.id);
+      @   requires !stock.available;
+      @   assignable \nothing;
+      @   signals_only almoxarifado.exception.ItemNotActiveException;
+      @ also public exceptional_behavior
+      @   requires (\forall int i; 0 <= i && i < requests.size(); requests.get(i) != null);
+      @   requires (\exists int i; 0 <= i && i < requests.size(); requests.get(i).id == id);
+      @   old RequestEntity target = findByIdOrNull(id);
+      @   requires canView(admin, target) && target.status == RequestStatusEnum.PENDENTE;
+      @   requires (\forall int i; 0 <= i && i < operationService.itemService.items.size();
+      @                operationService.itemService.items.get(i) != null);
+      @   requires (\exists int i; 0 <= i && i < operationService.itemService.items.size();
+      @                operationService.itemService.items.get(i).id == target.item.id);
+      @   old ItemEntity stock = operationService.itemService.findById(target.item.id);
+      @   requires stock.available && target.quantity > stock.quantity;
+      @   assignable \nothing;
+      @   signals_only almoxarifado.exception.NotAvailableQuantityException;
+      @ also public exceptional_behavior
+      @   requires (\forall int i; 0 <= i && i < requests.size(); requests.get(i) != null);
+      @   requires (\exists int i; 0 <= i && i < requests.size(); requests.get(i).id == id);
+      @   old RequestEntity target = findByIdOrNull(id);
+      @   requires canView(admin, target) && target.status == RequestStatusEnum.PENDENTE;
+      @   requires (\forall int i; 0 <= i && i < operationService.itemService.items.size();
+      @                operationService.itemService.items.get(i) != null);
+      @   requires (\exists int i; 0 <= i && i < operationService.itemService.items.size();
+      @                operationService.itemService.items.get(i).id == target.item.id);
+      @   old ItemEntity stock = operationService.itemService.findById(target.item.id);
+      @   requires stock.available && target.quantity <= stock.quantity && target.quantity <= 0;
+      @   assignable \nothing;
+      @   signals_only OperationErrorException;
+      @ also public normal_behavior
+      @   requires (\forall int i; 0 <= i && i < requests.size(); requests.get(i) != null);
+      @   requires (\exists int i; 0 <= i && i < requests.size(); requests.get(i).id == id);
+      @   old RequestEntity target = findByIdOrNull(id);
+      @   requires canView(admin, target) && target.status == RequestStatusEnum.PENDENTE;
+      @   requires (\forall int i; 0 <= i && i < operationService.itemService.items.size();
+      @                operationService.itemService.items.get(i) != null);
+      @   requires (\exists int i; 0 <= i && i < operationService.itemService.items.size();
+      @                operationService.itemService.items.get(i).id == target.item.id);
+      @   old ItemEntity stock = operationService.itemService.findById(target.item.id);
+      @   requires stock.available && 0 < target.quantity && target.quantity <= stock.quantity;
+      @   requires operationService.recordService.nextId < Long.MAX_VALUE;
+      @   assignable stock.quantity, stock.available, stock.lastRecord,
+      @              operationService.recordService.nextId, operationService.recordService.records.values,
+      @              target.status, target.adminComment, target.updatedAt, target.decidedBy;
+      @*/
+    public boolean accept(long id, /*@ nullable @*/ String adminComment, UserEntity admin) {
         RequestEntity request = findById(id, admin);
 
         request.validateStatus(RequestStatusEnum.ACEITO);
