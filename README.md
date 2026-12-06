@@ -41,3 +41,11 @@ openjml -esc -progress -timeout=60 -checkFeasibility=all -specspath specs -sourc
 Com `-checkFeasibility=all`, `Search.isBlank` e `ItemService.findAllItems` terminam em TIMEOUT: a especificação de
 `Normalizer` deixa a checagem de viabilidade lenta demais. A prova em si passa (sem `-checkFeasibility` cada uma é
 válida em menos de 1 s).
+
+Para `RecordService`:
+
+```
+openjml -esc -progress -timeout=60 -checkFeasibility=all -specspath specs -sourcepath src \
+  -method=save,RecordEntity \
+  src/almoxarifado/service/RecordService.java src/almoxarifado/model/RecordEntity.java
+```
