@@ -1,6 +1,7 @@
 package almoxarifado.service;
 
 import java.text.Normalizer;
+import java.util.Locale;
 
 /** Busca textual sem acento e sem diferenciar maiúsculas (porta do StringUtil.deaccent da API). */
 final class Search {
@@ -8,11 +9,13 @@ final class Search {
     }
 
     // Pode lançar: o String.jml do OpenJML não especifica replaceAll (está como FIXME).
+    // Locale explícito (o mesmo que toLowerCase() usa): a especificação de toLowerCase() no OpenJML é um programa
+    // modelo que gera "internal JML error" na checagem de viabilidade.
     /*@ behavior
       @   ensures \result != null;
       @*/
     static /*@ pure @*/ String normalize(String text) {
-        return Normalizer.normalize(text.toLowerCase(), Normalizer.Form.NFD).replaceAll("\\p{M}", "");
+        return Normalizer.normalize(text.toLowerCase(Locale.getDefault()), Normalizer.Form.NFD).replaceAll("\\p{M}", "");
     }
 
     /** true se a query for vazia ou se todas as suas palavras aparecerem em text. */
