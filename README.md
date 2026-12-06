@@ -68,7 +68,7 @@ Para `RequestService`:
 
 ```
 openjml -esc -progress -timeout=60 -specspath specs -sourcepath src \
-  -method=RequestService,canView,isAdmin,getUser,countByStatus,getStatus,findByIdOrNull,getId,findById,requireVisible,findAll,findByItem,getItem,findByStatus,validateRequestStatus,ModifyStatusException,updateRequest,setStatus,setAdminComment,setUpdatedAt,setDecidedBy \
+  -method=RequestService,canView,isAdmin,getUser,countByStatus,getStatus,findByIdOrNull,getId,findById,requireVisible,findAll,findByItem,getItem,findByStatus,validateStatus,ModifyStatusException,update,setStatus,setAdminComment,setUpdatedAt,setDecidedBy \
   src/almoxarifado/service/RequestService.java src/almoxarifado/model/RequestEntity.java \
   src/almoxarifado/model/UserEntity.java src/almoxarifado/exception/ModifyStatusException.java
 ```
