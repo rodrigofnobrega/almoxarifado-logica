@@ -107,9 +107,35 @@ public class RequestService {
         return result;
     }
 
+    /*@ public normal_behavior
+      @   requires requests.size() >= 0;
+      @   requires (\forall int i; 0 <= i && i < requests.size(); requests.get(i) != null);
+      @   assignable \nothing;
+      @   ensures \fresh(\result);
+      @   ensures \result.size() <= requests.size();
+      @   ensures (\forall int k; 0 <= k && k < \result.size();
+      @               \result.get(k).status == status && canView(viewer, \result.get(k)));
+      @   ensures (\forall int k; 0 <= k && k < \result.size();
+      @               (\exists int j; 0 <= j && j < requests.size(); \result.values[k] == requests.values[j]));
+      @   ensures (\forall int j; 0 <= j && j < requests.size();
+      @               requests.get(j).status == status && canView(viewer, requests.get(j))
+      @               ==> \result.values.contains(requests.values[j]));
+      @*/
     public List<RequestEntity> findByStatus(UserEntity viewer, RequestStatusEnum status) {
         List<RequestEntity> result = new ArrayList<>();
-        for (RequestEntity request : requests) {
+        //@ maintaining 0 <= i && i <= requests.size();
+        //@ maintaining result.size() <= i;
+        //@ maintaining (\forall int k; 0 <= k && k < result.size();
+        //@                 result.values[k].status == status && canView(viewer, result.values[k]));
+        //@ maintaining (\forall int k; 0 <= k && k < result.size();
+        //@                 (\exists int j; 0 <= j && j < i; result.values[k] == requests.values[j]));
+        //@ maintaining (\forall int j; 0 <= j && j < i;
+        //@                 requests.values[j].status == status && canView(viewer, requests.values[j])
+        //@                 ==> result.values.contains(requests.values[j]));
+        //@ loop_assigns i, result.values;
+        //@ decreasing requests.size() - i;
+        for (int i = 0; i < requests.size(); i++) {
+            RequestEntity request = requests.get(i);
             if (request.getStatus() == status && canView(viewer, request)) {
                 result.add(request);
             }
