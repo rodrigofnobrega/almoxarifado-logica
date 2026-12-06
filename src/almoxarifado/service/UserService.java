@@ -13,6 +13,7 @@ import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.regex.Pattern;
 
 public class UserService {
     private static final String EMAIL_REGEX = "^[a-zA-Z0-9._%+-]+@gmail\\.com$";
@@ -22,20 +23,12 @@ public class UserService {
     private /*@ spec_public @*/ long nextId = 1;
     /** Cadastra um usuário comum (já ativo). */
     public UserEntity save(String name, String email, String password) {
-        if (name == null || name.isBlank()) {
-            throw new OperationErrorException("Nome não pode ser vazio.");
-        }
-        if (email == null || !email.matches(EMAIL_REGEX)) {
-            throw new OperationErrorException("Formato do e-mail inválido (use @gmail.com).");
-        }
-        if (password == null || password.length() < MIN_PASSWORD_LENGTH) {
-            throw new PasswordInvalidException("Senha deve ter ao menos " + MIN_PASSWORD_LENGTH + " caracteres.");
-        }
-        if (findByEmailOrNull(email) != null) {
-            throw new OperationErrorException("Já existe um usuário com o e-mail " + email);
-        }
+        validateNewUser(name, email, password);
+        requireNewEmail(findByEmailOrNull(email), email);
 
-        UserEntity user = new UserEntity(nextId++, name, email, hash(password), Role.USER);
+        // Calculado antes do nextId++: depois de uma escrita no heap o ESC não liga o hash ao \old do contrato.
+        String passwordHash = hash(password);
+        UserEntity user = new UserEntity(nextId++, name, email, passwordHash, Role.USER);
         users.add(user);
 
         return user;
@@ -373,6 +366,28 @@ public class UserService {
     private static void requireFound(/*@ nullable @*/ UserEntity user, long id) {
         if (user == null) {
             throw new EntityNotFoundException("Usuário não encontrado com id='" + Long.toString(id) + "'");
+        }
+    }
+
+    // Os throws de save ficam em métodos separados: lançados direto, o ESC esquece o conteúdo de users.
+    // Pattern.matches no lugar de String.matches (mesmo resultado): só o primeiro tem especificação em specs/.
+    // Integer.toString explícito: a conversão implícita de int na concatenação não tem especificação no OpenJML.
+    private static void validateNewUser(String name, String email, String password) {
+        if (name == null || name.isBlank()) {
+            throw new OperationErrorException("Nome não pode ser vazio.");
+        }
+        if (email == null || !Pattern.matches(EMAIL_REGEX, email)) {
+            throw new OperationErrorException("Formato do e-mail inválido (use @gmail.com).");
+        }
+        if (password == null || password.length() < MIN_PASSWORD_LENGTH) {
+            throw new PasswordInvalidException(
+                    "Senha deve ter ao menos " + Integer.toString(MIN_PASSWORD_LENGTH) + " caracteres.");
+        }
+    }
+
+    private static void requireNewEmail(UserEntity existing, String email) {
+        if (existing != null) {
+            throw new OperationErrorException("Já existe um usuário com o e-mail " + email);
         }
     }
 
