@@ -54,6 +54,14 @@ openjml -esc -progress -timeout=60 -specspath specs -sourcepath src \
   src/almoxarifado/service/OperationService.java
 ```
 
+Para `UserService`:
+
+```
+openjml -esc -progress -timeout=60 -specspath specs -sourcepath src \
+  -method=count \
+  src/almoxarifado/service/UserService.java
+```
+
 Os comandos acima não checam viabilidade, para a verificação ser mais rápida. Para checar também se algum caso do
 contrato é inviável (o que deixaria a prova vácua), acrescente `-checkFeasibility=all`. A verificação fica bem mais
 lenta (`toRegister` sozinho passa de 15 minutos), e a checagem de viabilidade de `Search.isBlank`,
