@@ -1,7 +1,6 @@
 package almoxarifado.service;
 
 import almoxarifado.exception.EntityNotFoundException;
-import almoxarifado.exception.ModifyStatusException;
 import almoxarifado.exception.OperationErrorException;
 import almoxarifado.exception.UnauthorizedAccessException;
 import almoxarifado.model.ItemEntity;
@@ -9,7 +8,6 @@ import almoxarifado.model.RequestEntity;
 import almoxarifado.model.RequestStatusEnum;
 import almoxarifado.model.UserEntity;
 
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -52,12 +50,12 @@ public class RequestService {
     public boolean accept(long id, String adminComment, UserEntity admin) {
         RequestEntity request = findById(id, admin);
 
-        validateRequestStatus(request, RequestStatusEnum.ACEITO);
+        request.validateStatus(RequestStatusEnum.ACEITO);
 
         boolean lowStockAlert = operationService.toConsume(request.getUser(), request.getItem().getId(),
                 request.getQuantity());
 
-        updateRequest(request, RequestStatusEnum.ACEITO, adminComment, admin);
+        request.update(RequestStatusEnum.ACEITO, adminComment, admin);
 
         return lowStockAlert;
     }
@@ -65,13 +63,13 @@ public class RequestService {
     public void decline(long id, String adminComment, UserEntity admin) {
         RequestEntity request = findById(id, admin);
 
-        updateRequest(request, RequestStatusEnum.RECUSADO, adminComment, admin);
+        request.update(RequestStatusEnum.RECUSADO, adminComment, admin);
     }
 
     public void cancel(long id, UserEntity user) {
         RequestEntity request = findById(id, user);
 
-        updateRequest(request, RequestStatusEnum.CANCELADO, null, null);
+        request.update(RequestStatusEnum.CANCELADO, null, null);
     }
 
     /** Administrador vê todas; usuário comum vê apenas as suas. */
@@ -277,44 +275,6 @@ public class RequestService {
         if (!canView(viewer, request)) {
             throw new UnauthorizedAccessException("O usuário='" + viewer.getEmail()
                     + "' está tentando obter a solicitação de outro usuário");
-        }
-    }
-
-    /*@ private exceptional_behavior
-      @   requires request.status == status || request.status != RequestStatusEnum.PENDENTE;
-      @   assignable \nothing;
-      @   signals_only ModifyStatusException;
-      @ also private normal_behavior
-      @   requires request.status != status && request.status == RequestStatusEnum.PENDENTE;
-      @   assignable request.status, request.adminComment, request.updatedAt, request.decidedBy;
-      @   ensures request.status == status && request.adminComment == adminComment
-      @           && request.decidedBy == decidedBy;
-      @*/
-    private void updateRequest(RequestEntity request, RequestStatusEnum status, /*@ nullable @*/ String adminComment,
-                               /*@ nullable @*/ UserEntity decidedBy) {
-        validateRequestStatus(request, status);
-
-        request.setStatus(status);
-        request.setAdminComment(adminComment);
-        request.setUpdatedAt(LocalDateTime.now());
-        request.setDecidedBy(decidedBy);
-    }
-
-    /** Só é possível mudar o status de uma solicitação PENDENTE. */
-    /*@ private exceptional_behavior
-      @   requires request.status == status || request.status != RequestStatusEnum.PENDENTE;
-      @   assignable \nothing;
-      @   signals_only ModifyStatusException;
-      @ also private normal_behavior
-      @   requires request.status != status && request.status == RequestStatusEnum.PENDENTE;
-      @   assignable \nothing;
-      @*/
-    private static void validateRequestStatus(RequestEntity request, RequestStatusEnum status) {
-        if (request.getStatus() == status) {
-            throw new ModifyStatusException("Solicitação já foi " + status.toString().toLowerCase() + " anteriormente");
-        }
-        if (request.getStatus() != RequestStatusEnum.PENDENTE) {
-            throw new ModifyStatusException("Não é possível alterar o status de uma solicitação que não está pendente");
         }
     }
 }

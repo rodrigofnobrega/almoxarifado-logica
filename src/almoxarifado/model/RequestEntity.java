@@ -1,5 +1,7 @@
 package almoxarifado.model;
 
+import almoxarifado.exception.ModifyStatusException;
+
 import java.time.LocalDateTime;
 
 public class RequestEntity {
@@ -73,6 +75,45 @@ public class RequestEntity {
     //@     assignable this.decidedBy;
     //@     ensures this.decidedBy == decidedBy;
     public void setDecidedBy(/*@ nullable @*/ UserEntity decidedBy) { this.decidedBy = decidedBy; }
+
+    // Alteração de status fica na entidade: com 'assignable this.campo' o ESC aplica o frame em quem chama; com
+    // 'assignable request.campo' (solicitação recebida como parâmetro) o chamador fica inviável.
+    /*@ public exceptional_behavior
+      @   requires this.status == status || this.status != RequestStatusEnum.PENDENTE;
+      @   assignable \nothing;
+      @   signals_only ModifyStatusException;
+      @ also public normal_behavior
+      @   requires this.status != status && this.status == RequestStatusEnum.PENDENTE;
+      @   assignable this.status, this.adminComment, this.updatedAt, this.decidedBy;
+      @   ensures this.status == status && this.adminComment == adminComment && this.decidedBy == decidedBy;
+      @*/
+    public void update(RequestStatusEnum status, /*@ nullable @*/ String adminComment,
+                       /*@ nullable @*/ UserEntity decidedBy) {
+        validateStatus(status);
+
+        setStatus(status);
+        setAdminComment(adminComment);
+        setUpdatedAt(LocalDateTime.now());
+        setDecidedBy(decidedBy);
+    }
+
+    /** Só é possível mudar o status de uma solicitação PENDENTE. */
+    /*@ public exceptional_behavior
+      @   requires this.status == status || this.status != RequestStatusEnum.PENDENTE;
+      @   assignable \nothing;
+      @   signals_only ModifyStatusException;
+      @ also public normal_behavior
+      @   requires this.status != status && this.status == RequestStatusEnum.PENDENTE;
+      @   assignable \nothing;
+      @*/
+    public void validateStatus(RequestStatusEnum status) {
+        if (this.status == status) {
+            throw new ModifyStatusException("Solicitação já foi " + status.toString().toLowerCase() + " anteriormente");
+        }
+        if (this.status != RequestStatusEnum.PENDENTE) {
+            throw new ModifyStatusException("Não é possível alterar o status de uma solicitação que não está pendente");
+        }
+    }
 
     // Fora do ESC: o contrato herdado de Object.toString exige \result.chars == modelString, que nenhuma
     // sobrescrita consegue provar (falha até com return "x").
