@@ -27,7 +27,9 @@ public class RecordEntity {
     //@     ensures \result == id;
     public /*@ pure @*/ long getId() { return id; }
 
-    public UserEntity getUser() { return user; }
+    //@ public normal_behavior
+    //@     ensures \result == user;
+    public /*@ pure @*/ UserEntity getUser() { return user; }
 
     //@ public normal_behavior
     //@     ensures \result == item;

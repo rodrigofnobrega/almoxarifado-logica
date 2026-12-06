@@ -1,7 +1,7 @@
 package almoxarifado.model;
 
 public class UserEntity {
-    private final long id;
+    private final /*@ spec_public @*/ long id;
     private String name;
     private final String email;
     private String passwordHash;
@@ -17,7 +17,9 @@ public class UserEntity {
         this.active = true;
     }
 
-    public long getId() { return id; }
+    //@ public normal_behavior
+    //@     ensures \result == id;
+    public /*@ pure @*/ long getId() { return id; }
 
     public String getName() { return name; }
 
