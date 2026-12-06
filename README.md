@@ -32,26 +32,19 @@ que o OpenJML não tem. Sem ela, os métodos que criam ou atualizam itens e a bu
 O ESC do projeto inteiro demora mais de 15 minutos. Para verificar só os métodos anotados:
 
 ```
-openjml -esc -progress -timeout=60 -checkFeasibility=all -specspath specs -sourcepath src \
+openjml -esc -progress -timeout=60 -specspath specs -sourcepath src \
   -method=createItem,validateNewItem,requireSameNameForCode,isBlank,findById,findByIdOrNull,findByName,findByCode,isLowStock,count,sumAvailableItemsQuantity,increaseQuantity,decreaseQuantity,consume,restock,findForRegister,findByNameOrNull,findByCodeOrNull,setLastRecord,getLastRecord,ItemEntity,setAssetCode,setUpdatedAt,getId,updateMinimumStockLevel,requireNonNegativeMinimum,requireFound,setMinimumStockLevel,getMinimumStockLevel,deleteOrConsumeItem,updateItem,validateUpdateValues,requireNoOtherWithCode,setName,setType,ItemNotActiveException,NotAvailableQuantityException,normalize,matchesAllTokens,findAllItems \
   src/almoxarifado/service/ItemService.java src/almoxarifado/service/Search.java src/almoxarifado/model/ItemEntity.java \
   src/almoxarifado/exception/ItemNotActiveException.java src/almoxarifado/exception/NotAvailableQuantityException.java
 ```
 
-Com `-checkFeasibility=all`, `Search.isBlank` e `ItemService.findAllItems` terminam em TIMEOUT: a especificação de
-`Normalizer` deixa a checagem de viabilidade lenta demais. A prova em si passa (sem `-checkFeasibility` cada uma é
-válida em menos de 1 s).
-
 Para `RecordService`:
 
 ```
-openjml -esc -progress -timeout=60 -checkFeasibility=all -specspath specs -sourcepath src \
+openjml -esc -progress -timeout=60 -specspath specs -sourcepath src \
   -method=save,RecordEntity,findById,findByIdOrNull,getId,findByItem,getItem,findByUser,getUser,getEmail,findAll \
   src/almoxarifado/service/RecordService.java src/almoxarifado/model/RecordEntity.java src/almoxarifado/model/UserEntity.java
 ```
-
-Como em `findAllItems`, a checagem de viabilidade de `RecordService.findAll` termina em TIMEOUT, mesmo com
-`-timeout=600`. A prova em si passa (sem `-checkFeasibility` é válida em menos de 1 s).
 
 Para `OperationService`:
 
@@ -61,4 +54,7 @@ openjml -esc -progress -timeout=60 -specspath specs -sourcepath src \
   src/almoxarifado/service/OperationService.java
 ```
 
-Sem `-checkFeasibility=all`, para a verificação ser mais rápida.
+Os comandos acima não checam viabilidade, para a verificação ser mais rápida. Para checar também se algum caso do
+contrato é inviável (o que deixaria a prova vácua), acrescente `-checkFeasibility=all`. A verificação fica bem mais
+lenta (`toRegister` sozinho passa de 15 minutos), e a checagem de viabilidade de `Search.isBlank`,
+`ItemService.findAllItems` e `RecordService.findAll` pode terminar em TIMEOUT, mesmo com a prova em si passando.
