@@ -181,18 +181,11 @@ public class UserService {
     }
 
     public void updatePassword(String currentPassword, String newPassword, String confirmPassword, long id) {
-        if (newPassword == null || !newPassword.equals(confirmPassword)) {
-            throw new PasswordInvalidException("Nova senha não é igual a confirma senha");
-        }
-        if (newPassword.length() < MIN_PASSWORD_LENGTH) {
-            throw new PasswordInvalidException("Senha deve ter ao menos " + MIN_PASSWORD_LENGTH + " caracteres.");
-        }
+        validateNewPassword(newPassword, confirmPassword);
 
         UserEntity user = findById(id);
 
-        if (!user.getPasswordHash().equals(hash(currentPassword))) {
-            throw new PasswordInvalidException("Senha atual é inválida");
-        }
+        requireCurrentPassword(user, currentPassword);
 
         user.setPasswordHash(hash(newPassword));
     }
@@ -344,6 +337,25 @@ public class UserService {
     private static void requireFound(/*@ nullable @*/ UserEntity user, long id) {
         if (user == null) {
             throw new EntityNotFoundException("Usuário não encontrado com id='" + Long.toString(id) + "'");
+        }
+    }
+
+    // Os throws de updatePassword ficam em métodos separados: lançados direto, o ESC esquece o conteúdo de users e
+    // deixa de ligar o hash do contrato à chamada no código.
+    // Integer.toString explícito: a conversão implícita de int na concatenação não tem especificação no OpenJML.
+    private static void validateNewPassword(String newPassword, String confirmPassword) {
+        if (newPassword == null || !newPassword.equals(confirmPassword)) {
+            throw new PasswordInvalidException("Nova senha não é igual a confirma senha");
+        }
+        if (newPassword.length() < MIN_PASSWORD_LENGTH) {
+            throw new PasswordInvalidException(
+                    "Senha deve ter ao menos " + Integer.toString(MIN_PASSWORD_LENGTH) + " caracteres.");
+        }
+    }
+
+    private static void requireCurrentPassword(UserEntity user, String currentPassword) {
+        if (!user.getPasswordHash().equals(hash(currentPassword))) {
+            throw new PasswordInvalidException("Senha atual é inválida");
         }
     }
 
