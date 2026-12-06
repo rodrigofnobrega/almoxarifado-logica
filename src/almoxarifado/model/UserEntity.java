@@ -3,7 +3,7 @@ package almoxarifado.model;
 public class UserEntity {
     private final /*@ spec_public @*/ long id;
     private String name;
-    private final String email;
+    private final /*@ spec_public @*/ String email;
     private String passwordHash;
     private boolean active;
     private Role role;
@@ -25,7 +25,9 @@ public class UserEntity {
 
     public void setName(String name) { this.name = name; }
 
-    public String getEmail() { return email; }
+    //@ public normal_behavior
+    //@     ensures \result == email;
+    public /*@ pure @*/ String getEmail() { return email; }
 
     public String getPasswordHash() { return passwordHash; }
 
