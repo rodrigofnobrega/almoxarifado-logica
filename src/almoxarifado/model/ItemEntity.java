@@ -12,19 +12,26 @@ public class ItemEntity {
     private /*@ spec_public @*/ long assetCode;
     private /*@ spec_public @*/ boolean hasAssetCode;
     private /*@ spec_public @*/ int quantity;
-    private int minimumStockLevel;
-    private String type;
+    private /*@ spec_public @*/ int minimumStockLevel;
+    private /*@ spec_public @*/ String type;
     private final LocalDateTime createdAt;
-    private LocalDateTime updatedAt;
+    private /*@ spec_public @*/ LocalDateTime updatedAt;
     private /*@ spec_public @*/ boolean available;
     private final UserEntity createdBy;
     private /*@ spec_public nullable @*/ RecordEntity lastRecord;
 
-    public ItemEntity(long id, String name, Long assetCode, int quantity, int minimumStockLevel,
+    /*@ public normal_behavior
+      @   ensures this.id == id && this.name == name && this.type == type;
+      @   ensures this.quantity == quantity && this.minimumStockLevel == minimumStockLevel;
+      @   ensures this.hasAssetCode == (assetCode != null);
+      @   ensures assetCode != null ==> this.assetCode == assetCode.longValue();
+      @   ensures this.available;
+      @   ensures this.lastRecord == null;
+      @*/
+    public /*@ pure @*/ ItemEntity(long id, String name, /*@ nullable @*/ Long assetCode, int quantity, int minimumStockLevel,
                       String type, UserEntity createdBy) {
         this.id = id;
         this.name = name;
-        setAssetCode(assetCode);
         this.quantity = quantity;
         this.minimumStockLevel = minimumStockLevel;
         this.type = type;
@@ -32,6 +39,8 @@ public class ItemEntity {
         this.createdAt = LocalDateTime.now();
         this.updatedAt = this.createdAt;
         this.available = true;
+        // Chamado por último: antes disso createdBy ainda é null e o ESC assume os campos non-null de this na chamada.
+        setAssetCode(assetCode);
     }
 
     //@ public normal_behavior
@@ -49,7 +58,11 @@ public class ItemEntity {
     //@     ensures !hasAssetCode ==> \result == null;
     public /*@ pure nullable @*/ Long getAssetCode() { return hasAssetCode ? assetCode : null; }
 
-    public void setAssetCode(Long assetCode) {
+    //@ public normal_behavior
+    //@     assignable this.hasAssetCode, this.assetCode;
+    //@     ensures this.hasAssetCode == (assetCode != null);
+    //@     ensures assetCode != null ==> this.assetCode == assetCode.longValue();
+    public void setAssetCode(/*@ nullable @*/ Long assetCode) {
         this.hasAssetCode = assetCode != null;
         this.assetCode = hasAssetCode ? assetCode : 0;
     }
@@ -75,6 +88,9 @@ public class ItemEntity {
 
     public LocalDateTime getUpdatedAt() { return updatedAt; }
 
+    //@ public normal_behavior
+    //@     assignable this.updatedAt;
+    //@     ensures this.updatedAt == updatedAt;
     public void setUpdatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; }
 
     //@ public normal_behavior

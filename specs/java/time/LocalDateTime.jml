@@ -1,0 +1,12 @@
+package java.time;
+
+// O OpenJML não traz especificação para LocalDateTime; sem ela, now() vira 'assignable \everything'.
+//@ immutable
+public final class LocalDateTime implements java.time.temporal.Temporal, java.time.temporal.TemporalAdjuster,
+        java.time.chrono.ChronoLocalDateTime<LocalDate>, java.io.Serializable {
+
+    //@ public normal_behavior
+    //@   assignable \nothing;
+    //@   ensures \result != null;
+    public static LocalDateTime now();
+}
