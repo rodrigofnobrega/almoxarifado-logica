@@ -8,7 +8,12 @@ public class UserEntity {
     private /*@ spec_public @*/ boolean active;
     private /*@ spec_public @*/ Role role;
 
-    public UserEntity(long id, String name, String email, String passwordHash, Role role) {
+    /*@ public normal_behavior
+      @   ensures this.id == id && this.name == name && this.email == email;
+      @   ensures this.passwordHash == passwordHash && this.role == role;
+      @   ensures this.active;
+      @*/
+    public /*@ pure @*/ UserEntity(long id, String name, String email, String passwordHash, Role role) {
         this.id = id;
         this.name = name;
         this.email = email;

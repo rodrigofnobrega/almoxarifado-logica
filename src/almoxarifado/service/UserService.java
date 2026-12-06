@@ -16,13 +16,49 @@ import java.util.List;
 import java.util.regex.Pattern;
 
 public class UserService {
-    private static final String EMAIL_REGEX = "^[a-zA-Z0-9._%+-]+@gmail\\.com$";
+    private static final /*@ spec_public @*/ String EMAIL_REGEX = "^[a-zA-Z0-9._%+-]+@gmail\\.com$";
     private static final /*@ spec_public @*/ int MIN_PASSWORD_LENGTH = 5;
 
     private final /*@ spec_public @*/ List<UserEntity> users = new ArrayList<>();
     private /*@ spec_public @*/ long nextId = 1;
     /** Cadastra um usuário comum (já ativo). */
-    public UserEntity save(String name, String email, String password) {
+    /*@ public exceptional_behavior
+      @   requires name == null || Search.isBlank(name);
+      @   assignable \nothing;
+      @   signals_only OperationErrorException;
+      @ also public exceptional_behavior
+      @   requires name != null && !Search.isBlank(name);
+      @   requires email == null || !Pattern.matches(EMAIL_REGEX, email);
+      @   assignable \nothing;
+      @   signals_only OperationErrorException;
+      @ also public exceptional_behavior
+      @   requires name != null && !Search.isBlank(name) && email != null && Pattern.matches(EMAIL_REGEX, email);
+      @   requires password == null || password.length() < MIN_PASSWORD_LENGTH;
+      @   assignable \nothing;
+      @   signals_only PasswordInvalidException;
+      @ also public exceptional_behavior
+      @   requires name != null && !Search.isBlank(name) && email != null && Pattern.matches(EMAIL_REGEX, email)
+      @            && password != null && password.length() >= MIN_PASSWORD_LENGTH;
+      @   requires (\forall int i; 0 <= i && i < users.size(); users.get(i) != null);
+      @   requires (\exists int i; 0 <= i && i < users.size(); users.get(i).email.equals(email));
+      @   assignable \nothing;
+      @   signals_only OperationErrorException;
+      @ also public normal_behavior
+      @   requires name != null && !Search.isBlank(name) && email != null && Pattern.matches(EMAIL_REGEX, email)
+      @            && password != null && password.length() >= MIN_PASSWORD_LENGTH;
+      @   requires (\forall int i; 0 <= i && i < users.size(); users.get(i) != null);
+      @   requires (\forall int i; 0 <= i && i < users.size(); !users.get(i).email.equals(email));
+      @   requires nextId < Long.MAX_VALUE;
+      @   assignable nextId, users.values;
+      @   ensures \fresh(\result) && users.contains(\result);
+      @   ensures users.size() == \old(users.size()) + 1;
+      @   ensures \result.id == \old(nextId) && nextId == \old(nextId) + 1;
+      @   ensures \result.name == name && \result.email == email;
+      @   ensures \result.passwordHash.equals(\old(hash(password)));
+      @   ensures \result.role == Role.USER && \result.active;
+      @*/
+    public UserEntity save(/*@ nullable @*/ String name, /*@ nullable @*/ String email,
+                           /*@ nullable @*/ String password) {
         validateNewUser(name, email, password);
         requireNewEmail(findByEmailOrNull(email), email);
 
@@ -372,8 +408,28 @@ public class UserService {
     // Os throws de save ficam em métodos separados: lançados direto, o ESC esquece o conteúdo de users.
     // Pattern.matches no lugar de String.matches (mesmo resultado): só o primeiro tem especificação em specs/.
     // Integer.toString explícito: a conversão implícita de int na concatenação não tem especificação no OpenJML.
-    private static void validateNewUser(String name, String email, String password) {
-        if (name == null || name.isBlank()) {
+    /*@ private exceptional_behavior
+      @   requires name == null || Search.isBlank(name);
+      @   assignable \nothing;
+      @   signals_only OperationErrorException;
+      @ also private exceptional_behavior
+      @   requires name != null && !Search.isBlank(name);
+      @   requires email == null || !Pattern.matches(EMAIL_REGEX, email);
+      @   assignable \nothing;
+      @   signals_only OperationErrorException;
+      @ also private exceptional_behavior
+      @   requires name != null && !Search.isBlank(name) && email != null && Pattern.matches(EMAIL_REGEX, email);
+      @   requires password == null || password.length() < MIN_PASSWORD_LENGTH;
+      @   assignable \nothing;
+      @   signals_only PasswordInvalidException;
+      @ also private normal_behavior
+      @   requires name != null && !Search.isBlank(name) && email != null && Pattern.matches(EMAIL_REGEX, email)
+      @            && password != null && password.length() >= MIN_PASSWORD_LENGTH;
+      @   assignable \nothing;
+      @*/
+    private static void validateNewUser(/*@ nullable @*/ String name, /*@ nullable @*/ String email,
+                                        /*@ nullable @*/ String password) {
+        if (name == null || Search.isBlank(name)) {
             throw new OperationErrorException("Nome não pode ser vazio.");
         }
         if (email == null || !Pattern.matches(EMAIL_REGEX, email)) {
@@ -385,7 +441,15 @@ public class UserService {
         }
     }
 
-    private static void requireNewEmail(UserEntity existing, String email) {
+    /*@ private normal_behavior
+      @   requires existing == null;
+      @   assignable \nothing;
+      @ also private exceptional_behavior
+      @   requires existing != null;
+      @   assignable \nothing;
+      @   signals_only OperationErrorException;
+      @*/
+    private static void requireNewEmail(/*@ nullable @*/ UserEntity existing, String email) {
         if (existing != null) {
             throw new OperationErrorException("Já existe um usuário com o e-mail " + email);
         }

@@ -1,0 +1,11 @@
+package java.util.regex;
+
+// A especificação do OpenJML para Pattern não tem normal_behavior; sem ela, matches() pode lançar qualquer exceção.
+// Supõe regex válida: com regex inválida, matches() lança PatternSyntaxException.
+public final class Pattern implements java.io.Serializable {
+
+    //@ public normal_behavior
+    //@   requires regex != null && input != null;
+    //@   assignable \nothing;
+    public static /*@ pure @*/ boolean matches(String regex, CharSequence input);
+}
