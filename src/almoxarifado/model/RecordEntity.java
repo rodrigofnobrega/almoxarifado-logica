@@ -29,7 +29,9 @@ public class RecordEntity {
 
     public UserEntity getUser() { return user; }
 
-    public ItemEntity getItem() { return item; }
+    //@ public normal_behavior
+    //@     ensures \result == item;
+    public /*@ pure @*/ ItemEntity getItem() { return item; }
 
     public int getQuantity() { return quantity; }
 

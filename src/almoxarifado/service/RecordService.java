@@ -56,9 +56,31 @@ public class RecordService {
         return record;
     }
 
+    /*@ public normal_behavior
+      @   requires records.size() >= 0;
+      @   requires (\forall int i; 0 <= i && i < records.size(); records.get(i) != null);
+      @   assignable \nothing;
+      @   ensures \fresh(\result);
+      @   ensures \result.size() <= records.size();
+      @   ensures (\forall int k; 0 <= k && k < \result.size(); \result.get(k).item.id == itemId);
+      @   ensures (\forall int k; 0 <= k && k < \result.size();
+      @               (\exists int j; 0 <= j && j < records.size(); \result.values[k] == records.values[j]));
+      @   ensures (\forall int j; 0 <= j && j < records.size();
+      @               records.get(j).item.id == itemId ==> \result.values.contains(records.values[j]));
+      @*/
     public List<RecordEntity> findByItem(long itemId) {
         List<RecordEntity> result = new ArrayList<>();
-        for (RecordEntity record : records) {
+        //@ maintaining 0 <= i && i <= records.size();
+        //@ maintaining result.size() <= i;
+        //@ maintaining (\forall int k; 0 <= k && k < result.size(); result.values[k].item.id == itemId);
+        //@ maintaining (\forall int k; 0 <= k && k < result.size();
+        //@                 (\exists int j; 0 <= j && j < i; result.values[k] == records.values[j]));
+        //@ maintaining (\forall int j; 0 <= j && j < i;
+        //@                 records.values[j].item.id == itemId ==> result.values.contains(records.values[j]));
+        //@ loop_assigns i, result.values;
+        //@ decreasing records.size() - i;
+        for (int i = 0; i < records.size(); i++) {
+            RecordEntity record = records.get(i);
             if (record.getItem().getId() == itemId) {
                 result.add(record);
             }
