@@ -16,10 +16,38 @@ public class ItemService {
     private final /*@ spec_public @*/ List<ItemEntity> items = new ArrayList<>();
     private /*@ spec_public @*/ long nextId = 1;
 
-    public List<ItemEntity> findAllItems(String searchQuery) {
+    /*@ public normal_behavior
+      @   requires items.size() >= 0;
+      @   requires (\forall int i; 0 <= i && i < items.size(); items.get(i) != null);
+      @   requires searchQuery == null || Search.isBlank(searchQuery);
+      @   assignable \nothing;
+      @   ensures \fresh(\result);
+      @   ensures \result.size() == items.size();
+      @   ensures (\forall int i; 0 <= i && i < items.size(); \result.get(i) == items.get(i));
+      @ also public behavior
+      @   requires items.size() >= 0;
+      @   requires (\forall int i; 0 <= i && i < items.size(); items.get(i) != null);
+      @   requires searchQuery != null && !Search.isBlank(searchQuery);
+      @   assignable \nothing;
+      @   ensures \fresh(\result);
+      @   ensures \result.size() <= items.size();
+      @   ensures (\forall int k; 0 <= k && k < \result.size();
+      @               (\exists int j; 0 <= j && j < items.size(); \result.values[k] == items.values[j]));
+      @*/
+    public List<ItemEntity> findAllItems(/*@ nullable @*/ String searchQuery) {
+        boolean matchAll = searchQuery == null || Search.isBlank(searchQuery);
         List<ItemEntity> result = new ArrayList<>();
-        for (ItemEntity item : items) {
-            if (Search.matchesAllTokens(item.getName(), searchQuery)) {
+        //@ maintaining 0 <= i && i <= items.size();
+        //@ maintaining result.size() <= i;
+        //@ maintaining matchAll ==> result.size() == i;
+        //@ maintaining matchAll ==> (\forall int k; 0 <= k && k < i; result.values[k] == items.values[k]);
+        //@ maintaining (\forall int k; 0 <= k && k < result.size();
+        //@                 (\exists int j; 0 <= j && j < i; result.values[k] == items.values[j]));
+        //@ loop_assigns i, result.values;
+        //@ decreasing items.size() - i;
+        for (int i = 0; i < items.size(); i++) {
+            ItemEntity item = items.get(i);
+            if (matchAll || Search.matchesAllTokens(item.getName(), searchQuery)) {
                 result.add(item);
             }
         }
