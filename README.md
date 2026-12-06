@@ -57,7 +57,7 @@ Para `OperationService`:
 
 ```
 openjml -esc -progress -timeout=60 -specspath specs -sourcepath src \
-  -method=OperationService,toDelete,toConsume \
+  -method=OperationService,toDelete,toConsume,toRegister \
   src/almoxarifado/service/OperationService.java
 ```
 
