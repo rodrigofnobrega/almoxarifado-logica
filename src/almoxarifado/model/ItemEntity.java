@@ -53,6 +53,9 @@ public class ItemEntity {
     //@     ensures \result == name;
     public /*@ pure @*/ String getName() { return name; }
 
+    //@ public normal_behavior
+    //@     assignable this.name;
+    //@     ensures this.name == name;
     public void setName(String name) { this.name = name; }
 
     //@ public normal_behavior
@@ -89,6 +92,9 @@ public class ItemEntity {
 
     public String getType() { return type; }
 
+    //@ public normal_behavior
+    //@     assignable this.type;
+    //@     ensures this.type == type;
     public void setType(String type) { this.type = type; }
 
     public LocalDateTime getCreatedAt() { return createdAt; }

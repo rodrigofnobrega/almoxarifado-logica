@@ -145,35 +145,84 @@ public class ItemService {
         item.setLastRecord(record);
     }
 
-    /** Campos null não são alterados. */
-    public ItemEntity updateItem(long id, String name, String type, Long assetCode,
-                                 Integer minimumStockLevel, Integer quantity) {
+    /** Campos null (e nome/tipo em branco) não são alterados. */
+    // Sem contrato: com parâmetro Integer e escrita no heap, o ESC do OpenJML 21.0.29 prova qualquer coisa.
+    // Por isso a versão verificada abaixo recebe int + flag.
+    public /*@ skipesc @*/ ItemEntity updateItem(long id, /*@ nullable @*/ String name, /*@ nullable @*/ String type,
+                                 /*@ nullable @*/ Long assetCode, /*@ nullable @*/ Integer minimumStockLevel,
+                                 /*@ nullable @*/ Integer quantity) {
+        return updateItem(id, name, type, assetCode,
+                minimumStockLevel != null, minimumStockLevel != null ? minimumStockLevel : 0,
+                quantity != null, quantity != null ? quantity : 0);
+    }
+
+    /*@ public exceptional_behavior
+      @   requires (\forall int i; 0 <= i && i < items.size(); items.get(i) != null);
+      @   requires (\forall int i; 0 <= i && i < items.size(); items.get(i).id != id);
+      @   assignable \nothing;
+      @   signals_only EntityNotFoundException;
+      @ also public exceptional_behavior
+      @   requires (\forall int i; 0 <= i && i < items.size(); items.get(i) != null);
+      @   requires (\exists int i; 0 <= i && i < items.size(); items.get(i).id == id);
+      @   requires (assetCode != null && assetCode.longValue() < 0)
+      @            || (hasMinimumStockLevel && minimumStockLevel < 0) || (hasQuantity && quantity < 0);
+      @   assignable \nothing;
+      @   signals_only OperationErrorException;
+      @ also public exceptional_behavior
+      @   requires (\forall int i; 0 <= i && i < items.size(); items.get(i) != null);
+      @   requires (\exists int i; 0 <= i && i < items.size(); items.get(i).id == id);
+      @   requires (assetCode == null || assetCode.longValue() >= 0)
+      @            && (!hasMinimumStockLevel || minimumStockLevel >= 0) && (!hasQuantity || quantity >= 0);
+      @   requires assetCode != null;
+      @   old ItemEntity target = findById(id);
+      @   old nullable ItemEntity other = findByCodeOrNull(assetCode.longValue());
+      @   requires other != null && other != target;
+      @   assignable \nothing;
+      @   signals_only OperationErrorException;
+      @ also public normal_behavior
+      @   requires (\forall int i; 0 <= i && i < items.size(); items.get(i) != null);
+      @   requires (\exists int i; 0 <= i && i < items.size(); items.get(i).id == id);
+      @   requires (assetCode == null || assetCode.longValue() >= 0)
+      @            && (!hasMinimumStockLevel || minimumStockLevel >= 0) && (!hasQuantity || quantity >= 0);
+      @   old ItemEntity target = findById(id);
+      @   old nullable ItemEntity other = assetCode != null ? findByCodeOrNull(assetCode.longValue()) : null;
+      @   requires other == null || other == target;
+      @   assignable target.name, target.type, target.hasAssetCode, target.assetCode,
+      @              target.minimumStockLevel, target.quantity, target.updatedAt;
+      @   ensures \result == target;
+      @   ensures (name != null && !\old(isBlank(name))) ? target.name == name : target.name == \old(target.name);
+      @   ensures (type != null && !\old(isBlank(type))) ? target.type == type : target.type == \old(target.type);
+      @   ensures assetCode != null ==> target.hasAssetCode && target.assetCode == assetCode.longValue();
+      @   ensures assetCode == null ==> target.hasAssetCode == \old(target.hasAssetCode)
+      @                                 && target.assetCode == \old(target.assetCode);
+      @   ensures target.minimumStockLevel == (hasMinimumStockLevel ? minimumStockLevel : \old(target.minimumStockLevel));
+      @   ensures target.quantity == (hasQuantity ? quantity : \old(target.quantity));
+      @*/
+    public ItemEntity updateItem(long id, /*@ nullable @*/ String name, /*@ nullable @*/ String type,
+                                 /*@ nullable @*/ Long assetCode, boolean hasMinimumStockLevel, int minimumStockLevel,
+                                 boolean hasQuantity, int quantity) {
         ItemEntity item = findById(id);
-
-        if ((assetCode != null && assetCode < 0) || (minimumStockLevel != null && minimumStockLevel < 0)
-                || (quantity != null && quantity < 0)) {
-            throw new OperationErrorException("Valores numéricos não podem ser negativos.");
-        }
+        // Calculadas antes dos setters: depois de uma escrita no heap o ESC não liga isBlank ao \old do contrato.
+        boolean changeName = name != null && !isBlank(name);
+        boolean changeType = type != null && !isBlank(type);
+        validateUpdateValues(assetCode, hasMinimumStockLevel, minimumStockLevel, hasQuantity, quantity);
         if (assetCode != null) {
-            ItemEntity other = findByCodeOrNull(assetCode);
-            if (other != null && other != item) {
-                throw new OperationErrorException("Já existe outro item com o código patrimonial " + assetCode);
-            }
+            requireNoOtherWithCode(findByCodeOrNull(assetCode), item);
         }
 
-        if (name != null && !name.isBlank()) {
+        if (changeName) {
             item.setName(name);
         }
-        if (type != null && !type.isBlank()) {
+        if (changeType) {
             item.setType(type);
         }
         if (assetCode != null) {
             item.setAssetCode(assetCode);
         }
-        if (minimumStockLevel != null) {
+        if (hasMinimumStockLevel) {
             item.setMinimumStockLevel(minimumStockLevel);
         }
-        if (quantity != null) {
+        if (hasQuantity) {
             item.setQuantity(quantity);
         }
 
@@ -417,11 +466,44 @@ public class ItemService {
         }
     }
 
+    // Os throws de updateItem ficam em métodos separados: lançados direto, o ESC esquece o conteúdo de items.
+    /*@ private normal_behavior
+      @   requires (assetCode == null || assetCode.longValue() >= 0)
+      @            && (!hasMinimumStockLevel || minimumStockLevel >= 0) && (!hasQuantity || quantity >= 0);
+      @   assignable \nothing;
+      @ also private exceptional_behavior
+      @   requires (assetCode != null && assetCode.longValue() < 0)
+      @            || (hasMinimumStockLevel && minimumStockLevel < 0) || (hasQuantity && quantity < 0);
+      @   assignable \nothing;
+      @   signals_only OperationErrorException;
+      @*/
+    private static void validateUpdateValues(/*@ nullable @*/ Long assetCode, boolean hasMinimumStockLevel,
+                                             int minimumStockLevel, boolean hasQuantity, int quantity) {
+        if ((assetCode != null && assetCode < 0) || (hasMinimumStockLevel && minimumStockLevel < 0)
+                || (hasQuantity && quantity < 0)) {
+            throw new OperationErrorException("Valores numéricos não podem ser negativos.");
+        }
+    }
+
+    /*@ private normal_behavior
+      @   requires other == null || other == item;
+      @   assignable \nothing;
+      @ also private exceptional_behavior
+      @   requires other != null && other != item;
+      @   assignable \nothing;
+      @   signals_only OperationErrorException;
+      @*/
+    private static void requireNoOtherWithCode(/*@ nullable @*/ ItemEntity other, ItemEntity item) {
+        if (other != null && other != item) {
+            throw new OperationErrorException("Já existe outro item com o código patrimonial informado.");
+        }
+    }
+
     // String.isBlank não tem especificação no OpenJML; sem ela o ESC trata a chamada como 'assignable \everything'.
     /*@ private normal_behavior
       @   ensures true;
       @*/
-    private static /*@ pure @*/ boolean isBlank(String text) {
+    private static /*@ spec_public pure @*/ boolean isBlank(String text) {
         //@ maintaining 0 <= i && i <= text.length();
         //@ decreasing text.length() - i;
         for (int i = 0; i < text.length(); i++) {
