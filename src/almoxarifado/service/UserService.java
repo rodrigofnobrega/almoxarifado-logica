@@ -18,8 +18,8 @@ public class UserService {
     private static final String EMAIL_REGEX = "^[a-zA-Z0-9._%+-]+@gmail\\.com$";
     private static final int MIN_PASSWORD_LENGTH = 5;
 
-    private final List<UserEntity> users = new ArrayList<>();
-    private long nextId = 1;
+    private final /*@ spec_public @*/ List<UserEntity> users = new ArrayList<>();
+    private /*@ spec_public @*/ long nextId = 1;
     /** Cadastra um usuário comum (já ativo). */
     public UserEntity save(String name, String email, String password) {
         if (name == null || name.isBlank()) {
@@ -138,7 +138,9 @@ public class UserService {
         user.setName(name);
     }
 
-    public int count() {
+    //@ public normal_behavior
+    //@   ensures \result == users.size();
+    public /*@ pure @*/ int count() {
         return users.size();
     }
 
