@@ -75,9 +75,31 @@ public class RequestService {
     }
 
     /** Administrador vê todas; usuário comum vê apenas as suas. */
+    /*@ public normal_behavior
+      @   requires requests.size() >= 0;
+      @   requires (\forall int i; 0 <= i && i < requests.size(); requests.get(i) != null);
+      @   assignable \nothing;
+      @   ensures \fresh(\result);
+      @   ensures \result.size() <= requests.size();
+      @   ensures (\forall int k; 0 <= k && k < \result.size(); canView(viewer, \result.get(k)));
+      @   ensures (\forall int k; 0 <= k && k < \result.size();
+      @               (\exists int j; 0 <= j && j < requests.size(); \result.values[k] == requests.values[j]));
+      @   ensures (\forall int j; 0 <= j && j < requests.size();
+      @               canView(viewer, requests.get(j)) ==> \result.values.contains(requests.values[j]));
+      @*/
     public List<RequestEntity> findAll(UserEntity viewer) {
         List<RequestEntity> result = new ArrayList<>();
-        for (RequestEntity request : requests) {
+        //@ maintaining 0 <= i && i <= requests.size();
+        //@ maintaining result.size() <= i;
+        //@ maintaining (\forall int k; 0 <= k && k < result.size(); canView(viewer, result.values[k]));
+        //@ maintaining (\forall int k; 0 <= k && k < result.size();
+        //@                 (\exists int j; 0 <= j && j < i; result.values[k] == requests.values[j]));
+        //@ maintaining (\forall int j; 0 <= j && j < i;
+        //@                 canView(viewer, requests.values[j]) ==> result.values.contains(requests.values[j]));
+        //@ loop_assigns i, result.values;
+        //@ decreasing requests.size() - i;
+        for (int i = 0; i < requests.size(); i++) {
+            RequestEntity request = requests.get(i);
             if (canView(viewer, request)) {
                 result.add(request);
             }
