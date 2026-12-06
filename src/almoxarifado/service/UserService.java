@@ -55,8 +55,19 @@ public class UserService {
         return user;
     }
 
-    public UserEntity findById(long id) {
-        UserEntity user = findByIdOrNull(id);
+    /*@ public normal_behavior
+      @   requires (\forall int i; 0 <= i && i < users.size(); users.get(i) != null);
+      @   requires (\exists int i; 0 <= i && i < users.size(); users.get(i).id == id);
+      @   ensures users.contains(\result) && \result.id == id;
+      @   ensures (\exists int i; 0 <= i && i < users.size(); users.get(i) == \result
+      @               && (\forall int k; 0 <= k && k < i; users.get(k).id != id));
+      @ also public exceptional_behavior
+      @   requires (\forall int i; 0 <= i && i < users.size(); users.get(i) != null);
+      @   requires (\forall int i; 0 <= i && i < users.size(); users.get(i).id != id);
+      @   signals_only EntityNotFoundException;
+      @*/
+    public /*@ spec_pure @*/ UserEntity findById(long id) {
+        /*@ nullable @*/ UserEntity user = findByIdOrNull(id);
         requireFound(user, id);
         return user;
     }
@@ -201,7 +212,15 @@ public class UserService {
 
     // O throw fica num método separado: lançado direto, o ESC esquece o conteúdo de users no caminho que continua.
     // Long.toString explícito: a conversão implícita de long na concatenação não tem especificação no OpenJML.
-    private static void requireFound(UserEntity user, long id) {
+    /*@ private normal_behavior
+      @   requires user != null;
+      @   assignable \nothing;
+      @ also private exceptional_behavior
+      @   requires user == null;
+      @   assignable \nothing;
+      @   signals_only EntityNotFoundException;
+      @*/
+    private static void requireFound(/*@ nullable @*/ UserEntity user, long id) {
         if (user == null) {
             throw new EntityNotFoundException("Usuário não encontrado com id='" + Long.toString(id) + "'");
         }
