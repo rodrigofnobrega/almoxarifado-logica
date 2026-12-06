@@ -107,16 +107,9 @@ public class RequestService {
     }
 
     public RequestEntity findById(long id, UserEntity viewer) {
-        for (RequestEntity request : requests) {
-            if (request.getId() == id) {
-                if (!canView(viewer, request)) {
-                    throw new UnauthorizedAccessException("O usuário='" + viewer.getEmail()
-                            + "' está tentando obter a solicitação de outro usuário");
-                }
-                return request;
-            }
-        }
-        throw new EntityNotFoundException("Solicitação não encontrado com id='" + id + "'");
+        RequestEntity request = findByIdOrNull(id);
+        requireVisible(request, id, viewer);
+        return request;
     }
 
     // Sem \num_of: o OpenJML não o implementa nas provas ("num_of not implemented for proofs, and causes
@@ -152,6 +145,29 @@ public class RequestService {
       @*/
     private /*@ spec_public pure @*/ boolean canView(UserEntity viewer, RequestEntity request) {
         return viewer.isAdmin() || request.getUser().getId() == viewer.getId();
+    }
+
+    private RequestEntity findByIdOrNull(long id) {
+        for (int i = 0; i < requests.size(); i++) {
+            RequestEntity request = requests.get(i);
+            if (request.getId() == id) {
+                return request;
+            }
+        }
+        return null;
+    }
+
+    // Os throws de findById ficam num método separado: lançados direto, o ESC esquece o conteúdo de requests no
+    // caminho que continua.
+    // Long.toString explícito: a conversão implícita de long na concatenação não tem especificação no OpenJML.
+    private void requireVisible(RequestEntity request, long id, UserEntity viewer) {
+        if (request == null) {
+            throw new EntityNotFoundException("Solicitação não encontrado com id='" + Long.toString(id) + "'");
+        }
+        if (!canView(viewer, request)) {
+            throw new UnauthorizedAccessException("O usuário='" + viewer.getEmail()
+                    + "' está tentando obter a solicitação de outro usuário");
+        }
     }
 
     private void updateRequest(RequestEntity request, RequestStatusEnum status, String adminComment,
