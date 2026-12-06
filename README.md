@@ -26,14 +26,17 @@ openjml -esc -specspath specs $(find src -name '*.java')   # verificação está
 openjml -rac -d out-rac $(find src -name '*.java') && java -cp out-rac:$OPENJML/jmlruntime.jar almoxarifado.cli.Main
 ```
 
-`-specspath specs` é obrigatório: `specs/` traz a especificação de `LocalDateTime.now()`, que o OpenJML não tem.
-Sem ela, os métodos que criam ou atualizam itens falham.
+`-specspath specs` é obrigatório: `specs/` traz a especificação de `LocalDateTime.now()` e `Normalizer.normalize()`,
+que o OpenJML não tem. Sem ela, os métodos que criam ou atualizam itens e a busca textual falham.
 
 O ESC do projeto inteiro demora mais de 15 minutos. Para verificar só os métodos anotados:
 
 ```
 openjml -esc -progress -timeout=60 -checkFeasibility=all -specspath specs -sourcepath src \
-  -method=createItem,validateNewItem,requireSameNameForCode,isBlank,findById,findByIdOrNull,findByName,findByCode,isLowStock,count,sumAvailableItemsQuantity,increaseQuantity,decreaseQuantity,findByNameOrNull,findByCodeOrNull,setLastRecord,ItemEntity,setAssetCode,setUpdatedAt,getId,updateMinimumStockLevel,requireNonNegativeMinimum,requireFound,setMinimumStockLevel,getMinimumStockLevel,deleteOrConsumeItem,updateItem,validateUpdateValues,requireNoOtherWithCode,setName,setType,ItemNotActiveException,NotAvailableQuantityException \
-  src/almoxarifado/service/ItemService.java src/almoxarifado/model/ItemEntity.java \
+  -method=createItem,validateNewItem,requireSameNameForCode,isBlank,findById,findByIdOrNull,findByName,findByCode,isLowStock,count,sumAvailableItemsQuantity,increaseQuantity,decreaseQuantity,findByNameOrNull,findByCodeOrNull,setLastRecord,ItemEntity,setAssetCode,setUpdatedAt,getId,updateMinimumStockLevel,requireNonNegativeMinimum,requireFound,setMinimumStockLevel,getMinimumStockLevel,deleteOrConsumeItem,updateItem,validateUpdateValues,requireNoOtherWithCode,setName,setType,ItemNotActiveException,NotAvailableQuantityException,normalize,matchesAllTokens \
+  src/almoxarifado/service/ItemService.java src/almoxarifado/service/Search.java src/almoxarifado/model/ItemEntity.java \
   src/almoxarifado/exception/ItemNotActiveException.java src/almoxarifado/exception/NotAvailableQuantityException.java
 ```
+
+Com `-checkFeasibility=all`, `Search.isBlank` termina em TIMEOUT: a especificação de `Normalizer` deixa a checagem de
+viabilidade da classe lenta demais. A prova em si passa (sem `-checkFeasibility` ela é válida em menos de 1 s).
