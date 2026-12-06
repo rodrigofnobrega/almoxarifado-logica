@@ -79,11 +79,60 @@ public class OperationService {
         return lowStockAlert;
     }
 
-    public RecordEntity toRegister(String name, int quantity, int minimumStockLevel, String type, Long assetCode,
-                                   UserEntity user) {
-        ItemEntity item = itemService.createItem(name, quantity, minimumStockLevel, type, assetCode, user);
+    /*@ public exceptional_behavior
+      @   requires name == null || type == null || quantity <= 0 || minimumStockLevel < 0
+      @            || (assetCode != null && assetCode.longValue() < 0);
+      @   assignable \nothing;
+      @   signals_only OperationErrorException;
+      @ also public behavior
+      @   requires name != null && type != null && quantity > 0 && minimumStockLevel >= 0
+      @            && (assetCode == null || assetCode.longValue() >= 0);
+      @   requires (\forall int i; 0 <= i && i < itemService.items.size(); itemService.items.get(i) != null);
+      @   old nullable ItemEntity existing = assetCode != null ? itemService.findByCodeOrNull(assetCode.longValue())
+      @                                                        : itemService.findByNameOrNull(name);
+      @   requires existing == null;
+      @   requires itemService.nextId < Long.MAX_VALUE && recordService.nextId < Long.MAX_VALUE;
+      @   requires (Object) itemService.items != recordService.records;
+      @   assignable itemService.nextId, itemService.items.values, recordService.nextId, recordService.records.values;
+      @   ensures \fresh(\result) && recordService.records.contains(\result);
+      @   ensures recordService.records.size() == \old(recordService.records.size()) + 1;
+      @   ensures \fresh(\result.item) && itemService.items.contains(\result.item);
+      @   ensures \result.item.quantity == quantity && \result.item.lastRecord == \result;
+      @   ensures \result.user == user && \result.quantity == quantity
+      @           && \result.operation == RecordOperationEnum.CADASTRO;
+      @   signals_only OperationErrorException;
+      @ also public behavior
+      @   requires name != null && type != null && quantity > 0 && minimumStockLevel >= 0
+      @            && (assetCode == null || assetCode.longValue() >= 0);
+      @   requires (\forall int i; 0 <= i && i < itemService.items.size(); itemService.items.get(i) != null);
+      @   old nullable ItemEntity existing = assetCode != null ? itemService.findByCodeOrNull(assetCode.longValue())
+      @                                                        : itemService.findByNameOrNull(name);
+      @   requires existing != null;
+      @   requires quantity < Integer.MAX_VALUE - existing.quantity;
+      @   requires recordService.nextId < Long.MAX_VALUE;
+      @   assignable existing.quantity, existing.available, existing.updatedAt, existing.lastRecord,
+      @              recordService.nextId, recordService.records.values;
+      @   ensures \fresh(\result) && recordService.records.contains(\result);
+      @   ensures recordService.records.size() == \old(recordService.records.size()) + 1;
+      @   ensures \result.item == existing && existing.lastRecord == \result;
+      @   ensures existing.quantity == \old(existing.quantity) + quantity && existing.available;
+      @   ensures \result.user == user && \result.quantity == quantity
+      @           && \result.operation == RecordOperationEnum.CADASTRO;
+      @   signals_only OperationErrorException;
+      @*/
+    public RecordEntity toRegister(String name, int quantity, int minimumStockLevel, String type,
+                                   /*@ nullable @*/ Long assetCode, UserEntity user) {
+        // O item existente é alterado pela entidade: o ESC não aplica no chamador o frame de createItem sobre ele
+        // (campos do item buscado) e o resto do método ficava inviável.
+        /*@ nullable @*/ ItemEntity item = itemService.findForRegister(name, quantity, minimumStockLevel, type, assetCode);
+        if (item != null) {
+            item.restock(quantity);
+        } else {
+            item = itemService.createItem(name, quantity, minimumStockLevel, type, assetCode, user);
+        }
+
         RecordEntity record = recordService.save(user, item, quantity, RecordOperationEnum.CADASTRO);
-        itemService.setLastRecord(item, record);
+        item.setLastRecord(record);
 
         return record;
     }
