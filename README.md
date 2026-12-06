@@ -26,9 +26,9 @@ openjml -esc -specspath specs $(find src -name '*.java')   # verificação está
 openjml -rac -d out-rac $(find src -name '*.java') && java -cp out-rac:$OPENJML/jmlruntime.jar almoxarifado.cli.Main
 ```
 
-`-specspath specs` é obrigatório: `specs/` traz a especificação de `LocalDateTime.now()`, `Normalizer.normalize()` e
-`HexFormat`, que o OpenJML não tem. Sem ela, os métodos que criam ou atualizam itens, a busca textual e o hash de senha
-falham.
+`-specspath specs` é obrigatório: `specs/` traz a especificação de `LocalDateTime.now()`, `Normalizer.normalize()`,
+`HexFormat` e `Pattern.matches()`, que o OpenJML não tem. Sem ela, os métodos que criam ou atualizam itens, a busca
+textual, o hash de senha e a validação de e-mail falham.
 
 O ESC do projeto inteiro demora mais de 15 minutos. Para verificar só os métodos anotados:
 
@@ -59,7 +59,7 @@ Para `UserService`:
 
 ```
 openjml -esc -progress -timeout=60 -specspath specs -sourcepath src \
-  -method=count,updateUserName,setName,findByEmailOrNull,findByEmail,findByIdOrNull,findById,requireFound,updateRole,setRole,disableUser,isActive,setActive,activateUser,findAllByRole,getRole,findAll,getName,hash,authenticate,requireActiveUser,getPasswordHash,PasswordInvalidException,UnauthorizedAccessException,updatePassword,validateNewPassword,requireCurrentPassword,setPasswordHash \
+  -method=count,updateUserName,setName,findByEmailOrNull,findByEmail,findByIdOrNull,findById,requireFound,updateRole,setRole,disableUser,isActive,setActive,activateUser,findAllByRole,getRole,findAll,getName,hash,authenticate,requireActiveUser,getPasswordHash,PasswordInvalidException,UnauthorizedAccessException,updatePassword,validateNewPassword,requireCurrentPassword,setPasswordHash,save,validateNewUser,requireNewEmail,UserEntity \
   src/almoxarifado/service/UserService.java src/almoxarifado/model/UserEntity.java \
   src/almoxarifado/exception/PasswordInvalidException.java src/almoxarifado/exception/UnauthorizedAccessException.java
 ```
