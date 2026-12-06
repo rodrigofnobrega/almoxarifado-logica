@@ -18,7 +18,7 @@ public class ItemEntity {
     private LocalDateTime updatedAt;
     private /*@ spec_public @*/ boolean available;
     private final UserEntity createdBy;
-    private RecordEntity lastRecord;
+    private /*@ spec_public nullable @*/ RecordEntity lastRecord;
 
     public ItemEntity(long id, String name, Long assetCode, int quantity, int minimumStockLevel,
                       String type, UserEntity createdBy) {
@@ -88,6 +88,9 @@ public class ItemEntity {
 
     public RecordEntity getLastRecord() { return lastRecord; }
 
+    //@ public normal_behavior
+    //@     assignable this.lastRecord;
+    //@     ensures this.lastRecord == lastRecord;
     public void setLastRecord(RecordEntity lastRecord) { this.lastRecord = lastRecord; }
 
     @Override

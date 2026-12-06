@@ -95,6 +95,10 @@ public class ItemService {
         return item;
     }
 
+    /*@ public normal_behavior
+      @   assignable item.lastRecord;
+      @   ensures item.lastRecord == record;
+      @*/
     public void setLastRecord(ItemEntity item, RecordEntity record) {
         item.setLastRecord(record);
     }
