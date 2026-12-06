@@ -58,7 +58,7 @@ Para `UserService`:
 
 ```
 openjml -esc -progress -timeout=60 -specspath specs -sourcepath src \
-  -method=count,updateUserName,setName,findByEmailOrNull,findByEmail,findByIdOrNull,findById,requireFound \
+  -method=count,updateUserName,setName,findByEmailOrNull,findByEmail,findByIdOrNull,findById,requireFound,updateRole,setRole \
   src/almoxarifado/service/UserService.java src/almoxarifado/model/UserEntity.java
 ```
 
