@@ -1,0 +1,15 @@
+package java.util;
+
+// O OpenJML não traz especificação para HexFormat; sem ela, of() e formatHex() viram 'assignable \everything'.
+public final class HexFormat {
+
+    //@ public normal_behavior
+    //@   assignable \nothing;
+    //@   ensures \result != null;
+    public static HexFormat of();
+
+    //@ public normal_behavior
+    //@   assignable \nothing;
+    //@   ensures \result != null;
+    public String formatHex(byte[] bytes);
+}

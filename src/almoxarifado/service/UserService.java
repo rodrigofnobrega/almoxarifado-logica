@@ -329,7 +329,10 @@ public class UserService {
         }
     }
 
-    private static String hash(String password) {
+    /*@ private normal_behavior
+      @   ensures \result != null;
+      @*/
+    private static /*@ spec_public spec_pure @*/ String hash(String password) {
         try {
             byte[] digest = MessageDigest.getInstance("SHA-256").digest(password.getBytes(StandardCharsets.UTF_8));
             return HexFormat.of().formatHex(digest);
