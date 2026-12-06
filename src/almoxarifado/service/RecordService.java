@@ -29,10 +29,39 @@ public class RecordService {
     }
 
     /** Filtra pelo nome do item (todas as palavras da busca precisam aparecer). */
-    public List<RecordEntity> findAll(String searchQuery) {
+    /*@ public normal_behavior
+      @   requires records.size() >= 0;
+      @   requires (\forall int i; 0 <= i && i < records.size(); records.get(i) != null);
+      @   requires searchQuery == null || Search.isBlank(searchQuery);
+      @   assignable \nothing;
+      @   ensures \fresh(\result);
+      @   ensures \result.size() == records.size();
+      @   ensures (\forall int i; 0 <= i && i < records.size(); \result.get(i) == records.get(i));
+      @ also public behavior
+      @   requires records.size() >= 0;
+      @   requires (\forall int i; 0 <= i && i < records.size(); records.get(i) != null);
+      @   requires searchQuery != null && !Search.isBlank(searchQuery);
+      @   assignable \nothing;
+      @   ensures \fresh(\result);
+      @   ensures \result.size() <= records.size();
+      @   ensures (\forall int k; 0 <= k && k < \result.size();
+      @               (\exists int j; 0 <= j && j < records.size(); \result.values[k] == records.values[j]));
+      @*/
+    public List<RecordEntity> findAll(/*@ nullable @*/ String searchQuery) {
+        // Calculado antes do laço: depois do primeiro result.add o ESC não liga o isBlank da chamada ao requires.
+        boolean matchAll = searchQuery == null || Search.isBlank(searchQuery);
         List<RecordEntity> result = new ArrayList<>();
-        for (RecordEntity record : records) {
-            if (Search.matchesAllTokens(record.getItem().getName(), searchQuery)) {
+        //@ maintaining 0 <= i && i <= records.size();
+        //@ maintaining result.size() <= i;
+        //@ maintaining matchAll ==> result.size() == i;
+        //@ maintaining matchAll ==> (\forall int k; 0 <= k && k < i; result.values[k] == records.values[k]);
+        //@ maintaining (\forall int k; 0 <= k && k < result.size();
+        //@                 (\exists int j; 0 <= j && j < i; result.values[k] == records.values[j]));
+        //@ loop_assigns i, result.values;
+        //@ decreasing records.size() - i;
+        for (int i = 0; i < records.size(); i++) {
+            RecordEntity record = records.get(i);
+            if (matchAll || Search.matchesAllTokens(record.getItem().getName(), searchQuery)) {
                 result.add(record);
             }
         }
