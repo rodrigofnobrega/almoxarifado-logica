@@ -1,5 +1,7 @@
 package almoxarifado.model;
 
+import almoxarifado.exception.ItemNotActiveException;
+import almoxarifado.exception.NotAvailableQuantityException;
 import almoxarifado.exception.OperationErrorException;
 
 import java.time.LocalDateTime;
@@ -172,6 +174,41 @@ public class ItemEntity {
         if (quantity == 0) {
             available = false;
         }
+    }
+
+    /** @return true se o consumo fez o item chegar ao estoque mínimo (aviso de estoque baixo). */
+    /*@ public exceptional_behavior
+      @   requires !available;
+      @   assignable \nothing;
+      @   signals_only ItemNotActiveException;
+      @ also public exceptional_behavior
+      @   requires available && amount > quantity;
+      @   assignable \nothing;
+      @   signals_only NotAvailableQuantityException;
+      @ also public exceptional_behavior
+      @   requires available && amount <= quantity && amount <= 0;
+      @   assignable \nothing;
+      @   signals_only OperationErrorException;
+      @ also public normal_behavior
+      @   requires available && 0 < amount && amount <= quantity;
+      @   assignable this.quantity, this.available;
+      @   ensures quantity == \old(quantity) - amount;
+      @   ensures available == (quantity > 0);
+      @   ensures \result <==> (\old(quantity) > minimumStockLevel && quantity <= minimumStockLevel);
+      @*/
+    public boolean consume(int amount) {
+        if (!available) {
+            throw new ItemNotActiveException();
+        }
+        if (amount > quantity) {
+            throw new NotAvailableQuantityException("Quantidade de itens disponiveis insuficientes.");
+        }
+
+        boolean wasAboveMinimum = quantity > minimumStockLevel;
+
+        decreaseQuantity(amount);
+
+        return wasAboveMinimum && quantity <= minimumStockLevel;
     }
 
     @Override

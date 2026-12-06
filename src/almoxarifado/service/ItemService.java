@@ -296,20 +296,7 @@ public class ItemService {
       @                          && target.quantity <= target.minimumStockLevel);
       @*/
     public boolean deleteOrConsumeItem(long id, int quantity) {
-        ItemEntity item = findById(id);
-
-        if (!item.isAvailable()) {
-            throw new ItemNotActiveException();
-        }
-        if (quantity > item.getQuantity()) {
-            throw new NotAvailableQuantityException("Quantidade de itens disponiveis insuficientes.");
-        }
-
-        boolean wasAboveMinimum = item.getQuantity() > item.getMinimumStockLevel();
-
-        item.decreaseQuantity(quantity);
-
-        return wasAboveMinimum && isLowStock(item);
+        return findById(id).consume(quantity);
     }
 
     /** return true se, com o novo mínimo, o item já está com estoque baixo (aviso de estoque baixo). */
