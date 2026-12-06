@@ -59,8 +59,8 @@ Para `UserService`:
 
 ```
 openjml -esc -progress -timeout=60 -specspath specs -sourcepath src \
-  -method=count,updateUserName,setName,findByEmailOrNull,findByEmail,findByIdOrNull,findById,requireFound,updateRole,setRole,disableUser,isActive,setActive,activateUser,findAllByRole,getRole,findAll,getName,hash \
-  src/almoxarifado/service/UserService.java src/almoxarifado/model/UserEntity.java
+  -method=count,updateUserName,setName,findByEmailOrNull,findByEmail,findByIdOrNull,findById,requireFound,updateRole,setRole,disableUser,isActive,setActive,activateUser,findAllByRole,getRole,findAll,getName,hash,authenticate,requireActiveUser,getPasswordHash,PasswordInvalidException,UnauthorizedAccessException \
+  src/almoxarifado/service/UserService.java src/almoxarifado/model/UserEntity.java src/almoxarifado/exception/PasswordInvalidException.java src/almoxarifado/exception/UnauthorizedAccessException.java
 ```
 
 Os comandos acima não checam viabilidade, para a verificação ser mais rápida. Para checar também se algum caso do
