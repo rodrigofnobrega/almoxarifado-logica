@@ -27,12 +27,7 @@ public class RequestService {
 
     /** Toda solicitação nasce PENDENTE. */
     public RequestEntity create(UserEntity user, long itemId, int quantity, String description) {
-        if (quantity <= 0) {
-            throw new OperationErrorException("Quantidade deve ser positiva.");
-        }
-        if (description == null || description.isBlank()) {
-            throw new OperationErrorException("Descrição não pode ser vazia.");
-        }
+        validateNewRequest(quantity, description);
         ItemEntity item = itemService.findById(itemId);
 
         RequestEntity request = new RequestEntity(nextId++, RequestStatusEnum.PENDENTE, description, quantity,
@@ -331,6 +326,17 @@ public class RequestService {
         if (!canView(viewer, request)) {
             throw new UnauthorizedAccessException("O usuário='" + viewer.getEmail()
                     + "' está tentando obter a solicitação de outro usuário");
+        }
+    }
+
+    // Os throws de create ficam num método separado: lançados direto, o ESC esquece o conteúdo de requests.
+    // Search.isBlank no lugar de String.isBlank (mesmo resultado): String.isBlank não tem especificação no OpenJML.
+    private static void validateNewRequest(int quantity, String description) {
+        if (quantity <= 0) {
+            throw new OperationErrorException("Quantidade deve ser positiva.");
+        }
+        if (description == null || Search.isBlank(description)) {
+            throw new OperationErrorException("Descrição não pode ser vazia.");
         }
     }
 }
