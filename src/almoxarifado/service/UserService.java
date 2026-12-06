@@ -56,12 +56,11 @@ public class UserService {
     }
 
     public UserEntity findById(long id) {
-        for (UserEntity user : users) {
-            if (user.getId() == id) {
-                return user;
-            }
+        UserEntity user = findByIdOrNull(id);
+        if (user == null) {
+            throw new EntityNotFoundException("Usuário não encontrado com id='" + id + "'");
         }
-        throw new EntityNotFoundException("Usuário não encontrado com id='" + id + "'");
+        return user;
     }
 
     /*@ public normal_behavior
@@ -176,6 +175,15 @@ public class UserService {
         for (int i = 0; i < users.size(); i++) {
             UserEntity user = users.get(i);
             if (user.getEmail().equals(email)) {
+                return user;
+            }
+        }
+        return null;
+    }
+
+    private UserEntity findByIdOrNull(long id) {
+        for (UserEntity user : users) {
+            if (user.getId() == id) {
                 return user;
             }
         }
