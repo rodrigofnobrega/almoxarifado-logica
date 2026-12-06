@@ -11,7 +11,7 @@ public class RequestEntity {
     private final int quantity;
     private String adminComment;
     private final /*@ spec_public @*/ UserEntity user;
-    private final ItemEntity item;
+    private final /*@ spec_public @*/ ItemEntity item;
     private UserEntity decidedBy;
 
     public RequestEntity(long id, RequestStatusEnum status, String description, int quantity,
@@ -54,7 +54,9 @@ public class RequestEntity {
     //@     ensures \result == user;
     public /*@ pure @*/ UserEntity getUser() { return user; }
 
-    public ItemEntity getItem() { return item; }
+    //@ public normal_behavior
+    //@     ensures \result == item;
+    public /*@ pure @*/ ItemEntity getItem() { return item; }
 
     public UserEntity getDecidedBy() { return decidedBy; }
 
