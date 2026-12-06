@@ -119,9 +119,25 @@ public class RequestService {
         throw new EntityNotFoundException("Solicitação não encontrado com id='" + id + "'");
     }
 
-    public int countByStatus(RequestStatusEnum status) {
+    // Sem \num_of: o OpenJML não o implementa nas provas ("num_of not implemented for proofs, and causes
+    // inconsistencies"), então o contrato fica nos limites e nos casos extremos.
+    /*@ public normal_behavior
+      @   requires requests.size() >= 0;
+      @   requires (\forall int i; 0 <= i && i < requests.size(); requests.get(i) != null);
+      @   ensures 0 <= \result && \result <= requests.size();
+      @   ensures (\forall int i; 0 <= i && i < requests.size(); requests.get(i).status != status) ==> \result == 0;
+      @   ensures (\forall int i; 0 <= i && i < requests.size(); requests.get(i).status == status)
+      @           ==> \result == requests.size();
+      @*/
+    public /*@ pure @*/ int countByStatus(RequestStatusEnum status) {
         int total = 0;
-        for (RequestEntity request : requests) {
+        //@ maintaining 0 <= i && i <= requests.size();
+        //@ maintaining 0 <= total && total <= i;
+        //@ maintaining (\forall int k; 0 <= k && k < i; requests.get(k).status != status) ==> total == 0;
+        //@ maintaining (\forall int k; 0 <= k && k < i; requests.get(k).status == status) ==> total == i;
+        //@ decreasing requests.size() - i;
+        for (int i = 0; i < requests.size(); i++) {
+            RequestEntity request = requests.get(i);
             if (request.getStatus() == status) {
                 total++;
             }

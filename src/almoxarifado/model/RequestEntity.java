@@ -4,7 +4,7 @@ import java.time.LocalDateTime;
 
 public class RequestEntity {
     private final long id;
-    private RequestStatusEnum status;
+    private /*@ spec_public @*/ RequestStatusEnum status;
     private final String description;
     private final LocalDateTime createdAt;
     private LocalDateTime updatedAt;
@@ -28,7 +28,9 @@ public class RequestEntity {
 
     public long getId() { return id; }
 
-    public RequestStatusEnum getStatus() { return status; }
+    //@ public normal_behavior
+    //@     ensures \result == status;
+    public /*@ pure @*/ RequestStatusEnum getStatus() { return status; }
 
     public void setStatus(RequestStatusEnum status) { this.status = status; }
 
