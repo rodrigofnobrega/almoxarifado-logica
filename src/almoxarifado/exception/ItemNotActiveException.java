@@ -1,11 +1,14 @@
 package almoxarifado.exception;
 
 public class ItemNotActiveException extends RuntimeException {
-    public ItemNotActiveException() {
+
+    //@ public normal_behavior
+    public /*@ pure @*/ ItemNotActiveException() {
         super("O item não está disponível");
     }
 
-    public ItemNotActiveException(String message) {
+    //@ public normal_behavior
+    public /*@ pure @*/ ItemNotActiveException(String message) {
         super(message);
     }
 }

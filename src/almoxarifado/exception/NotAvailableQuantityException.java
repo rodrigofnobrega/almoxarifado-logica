@@ -1,11 +1,14 @@
 package almoxarifado.exception;
 
 public class NotAvailableQuantityException extends RuntimeException {
-    public NotAvailableQuantityException() {
+
+    //@ public normal_behavior
+    public /*@ pure @*/ NotAvailableQuantityException() {
         super("Não há quantidades disponíveis suficientes para este objeto.");
     }
 
-    public NotAvailableQuantityException(String message) {
+    //@ public normal_behavior
+    public /*@ pure @*/ NotAvailableQuantityException(String message) {
         super(message);
     }
 }

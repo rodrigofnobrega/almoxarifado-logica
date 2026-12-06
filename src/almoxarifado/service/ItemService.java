@@ -156,12 +156,43 @@ public class ItemService {
         return item;
     }
 
-    /**
-     * Consome quantity unidades do item; ao chegar a zero o item fica indisponível.
-     *
-     * @return true se deve ser emitido o aviso de estoque baixo: só quando o consumo faz a quantidade
-     *         cair até o estoque mínimo. Se já estava no mínimo ou abaixo, o aviso não se repete.
-     */
+    /*@ public exceptional_behavior
+      @   requires (\forall int i; 0 <= i && i < items.size(); items.get(i) != null);
+      @   requires (\forall int i; 0 <= i && i < items.size(); items.get(i).id != id);
+      @   assignable \nothing;
+      @   signals_only EntityNotFoundException;
+      @ also public exceptional_behavior
+      @   requires (\forall int i; 0 <= i && i < items.size(); items.get(i) != null);
+      @   requires (\exists int i; 0 <= i && i < items.size(); items.get(i).id == id);
+      @   old ItemEntity target = findById(id);
+      @   requires !target.available;
+      @   assignable \nothing;
+      @   signals_only ItemNotActiveException;
+      @ also public exceptional_behavior
+      @   requires (\forall int i; 0 <= i && i < items.size(); items.get(i) != null);
+      @   requires (\exists int i; 0 <= i && i < items.size(); items.get(i).id == id);
+      @   old ItemEntity target = findById(id);
+      @   requires target.available && quantity > target.quantity;
+      @   assignable \nothing;
+      @   signals_only NotAvailableQuantityException;
+      @ also public exceptional_behavior
+      @   requires (\forall int i; 0 <= i && i < items.size(); items.get(i) != null);
+      @   requires (\exists int i; 0 <= i && i < items.size(); items.get(i).id == id);
+      @   old ItemEntity target = findById(id);
+      @   requires target.available && quantity <= target.quantity && quantity <= 0;
+      @   assignable \nothing;
+      @   signals_only OperationErrorException;
+      @ also public normal_behavior
+      @   requires (\forall int i; 0 <= i && i < items.size(); items.get(i) != null);
+      @   requires (\exists int i; 0 <= i && i < items.size(); items.get(i).id == id);
+      @   old ItemEntity target = findById(id);
+      @   requires target.available && 0 < quantity && quantity <= target.quantity;
+      @   assignable target.quantity, target.available;
+      @   ensures target.quantity == \old(target.quantity) - quantity;
+      @   ensures target.available == (target.quantity > 0);
+      @   ensures \result <==> (\old(target.quantity) > target.minimumStockLevel
+      @                          && target.quantity <= target.minimumStockLevel);
+      @*/
     public boolean deleteOrConsumeItem(long id, int quantity) {
         ItemEntity item = findById(id);
 
