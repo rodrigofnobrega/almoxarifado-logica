@@ -43,12 +43,7 @@ public class UserService {
 
     public UserEntity authenticate(String email, String password) {
         UserEntity user = findByEmailOrNull(email);
-        if (user == null) {
-            throw new EntityNotFoundException("Usuário não encontrado.");
-        }
-        if (!user.isActive()) {
-            throw new UnauthorizedAccessException("Usuário inativo");
-        }
+        requireActiveUser(user);
         if (!user.getPasswordHash().equals(hash(password))) {
             throw new PasswordInvalidException("Credenciais inválidas");
         }
@@ -326,6 +321,17 @@ public class UserService {
     private static void requireFound(/*@ nullable @*/ UserEntity user, long id) {
         if (user == null) {
             throw new EntityNotFoundException("Usuário não encontrado com id='" + Long.toString(id) + "'");
+        }
+    }
+
+    // Os throws de authenticate ficam num método separado: lançados direto, o ESC deixa de ligar o hash(password) do
+    // contrato à chamada no código.
+    private static void requireActiveUser(UserEntity user) {
+        if (user == null) {
+            throw new EntityNotFoundException("Usuário não encontrado.");
+        }
+        if (!user.isActive()) {
+            throw new UnauthorizedAccessException("Usuário inativo");
         }
     }
 
