@@ -4,8 +4,9 @@ import almoxarifado.exception.ModifyStatusException;
 
 import java.time.LocalDateTime;
 
-public class RequestEntity {
-    private final /*@ spec_public @*/ long id;
+public class RequestEntity implements Identifiable {
+    private final /*@ spec_public @*/ long id; //@ in identifier;
+    //@ public represents identifier = id;
     private /*@ spec_public @*/ RequestStatusEnum status;
     private final /*@ spec_public @*/ String description;
     private final LocalDateTime createdAt;
@@ -15,6 +16,8 @@ public class RequestEntity {
     private final /*@ spec_public @*/ UserEntity user;
     private final /*@ spec_public @*/ ItemEntity item;
     private /*@ spec_public nullable @*/ UserEntity decidedBy;
+
+    //@ public constraint \old(status) != RequestStatusEnum.PENDENTE ==> status == \old(status);
 
     /*@ public normal_behavior
       @   ensures this.id == id && this.status == status && this.description == description;
@@ -33,18 +36,28 @@ public class RequestEntity {
         this.updatedAt = this.createdAt;
     }
 
-    //@ public normal_behavior
-    //@     ensures \result == id;
+    @Override
     public /*@ pure @*/ long getId() { return id; }
 
     //@ public normal_behavior
     //@     ensures \result == status;
     public /*@ pure @*/ RequestStatusEnum getStatus() { return status; }
 
-    //@ public normal_behavior
-    //@     assignable this.status;
-    //@     ensures this.status == status;
-    public void setStatus(RequestStatusEnum status) { this.status = status; }
+    /*@ public normal_behavior
+      @   requires this.status == RequestStatusEnum.PENDENTE || this.status == status;
+      @   assignable this.status;
+      @   ensures this.status == status;
+      @ also public exceptional_behavior
+      @   requires this.status != RequestStatusEnum.PENDENTE && this.status != status;
+      @   assignable \nothing;
+      @   signals_only ModifyStatusException;
+      @*/
+    public void setStatus(RequestStatusEnum status) {
+        if (this.status != status) {
+            validateStatus(status);
+            this.status = status;
+        }
+    }
 
     public String getDescription() { return description; }
 
@@ -61,7 +74,9 @@ public class RequestEntity {
     //@     ensures \result == quantity;
     public /*@ pure @*/ int getQuantity() { return quantity; }
 
-    public String getAdminComment() { return adminComment; }
+    //@ public normal_behavior
+    //@     ensures \result == adminComment;
+    public /*@ pure nullable @*/String getAdminComment() { return adminComment; }
 
     //@ public normal_behavior
     //@     assignable this.adminComment;
@@ -76,7 +91,9 @@ public class RequestEntity {
     //@     ensures \result == item;
     public /*@ pure @*/ ItemEntity getItem() { return item; }
 
-    public UserEntity getDecidedBy() { return decidedBy; }
+    //@ public normal_behavior
+    //@     ensures \result == decidedBy;
+    public /*@ pure nullable @*/ UserEntity getDecidedBy() { return decidedBy; }
 
     //@ public normal_behavior
     //@     assignable this.decidedBy;
@@ -98,7 +115,7 @@ public class RequestEntity {
                        /*@ nullable @*/ UserEntity decidedBy) {
         validateStatus(status);
 
-        setStatus(status);
+        this.status = status;
         setAdminComment(adminComment);
         setUpdatedAt(LocalDateTime.now());
         setDecidedBy(decidedBy);

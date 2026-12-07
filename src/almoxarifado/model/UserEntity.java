@@ -1,12 +1,15 @@
 package almoxarifado.model;
 
-public class UserEntity {
-    private final /*@ spec_public @*/ long id;
+public class UserEntity implements Identifiable {
+    private final /*@ spec_public @*/ long id; //@ in identifier;
+    //@ public represents identifier = id;
     private /*@ spec_public @*/ String name;
     private final /*@ spec_public @*/ String email;
     private /*@ spec_public @*/ String passwordHash;
     private /*@ spec_public @*/ boolean active;
     private /*@ spec_public @*/ Role role;
+
+    //@ public initially active;
 
     /*@ public normal_behavior
       @   ensures this.id == id && this.name == name && this.email == email;
@@ -22,8 +25,7 @@ public class UserEntity {
         this.active = true;
     }
 
-    //@ public normal_behavior
-    //@     ensures \result == id;
+    @Override
     public /*@ pure @*/ long getId() { return id; }
 
     //@ public normal_behavior

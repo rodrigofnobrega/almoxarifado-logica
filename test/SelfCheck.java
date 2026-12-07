@@ -57,13 +57,29 @@ public class SelfCheck {
         ItemEntity papel = items.findByName("Papel A4");
         RequestEntity r1 = requests.create(joao, papel.getId(), 4, "aula");
         assert r1.getStatus() == RequestStatusEnum.PENDENTE;
+        assertThrows(UnauthorizedAccessException.class, () -> requests.accept(r1.getId(), "ok", joao));
+        assertThrows(UnauthorizedAccessException.class, () -> requests.decline(r1.getId(), "não", joao));
+        assert r1.getStatus() == RequestStatusEnum.PENDENTE && r1.getDecidedBy() == null;
+        assert r1.getAdminComment() == null;
+        assert papel.getQuantity() == 20 && records.findByItem(papel.getId()).size() == 1;
         assert !requests.accept(r1.getId(), "ok", admin);   // 20 -> 16, mínimo 0
         assert r1.getStatus() == RequestStatusEnum.ACEITO && papel.getQuantity() == 16 && r1.getDecidedBy() == admin;
+        assert "ok".equals(r1.getAdminComment());
+        var consumo = papel.getLastRecord();
+        assert consumo.getOperation() == RecordOperationEnum.CONSUMO && consumo.getUser() == joao;
+        assert consumo.getItem() == papel && consumo.getQuantity() == 4;
+        assert records.findByItem(papel.getId()).size() == 2;
         assertThrows(ModifyStatusException.class, () -> requests.cancel(r1.getId(), joao));
+        r1.setStatus(RequestStatusEnum.ACEITO);
+        assertThrows(ModifyStatusException.class, () -> r1.setStatus(RequestStatusEnum.PENDENTE));
+        assert r1.getStatus() == RequestStatusEnum.ACEITO;
 
         RequestEntity r2 = requests.create(joao, papel.getId(), 100, "muito");
         assertThrows(NotAvailableQuantityException.class, () -> requests.accept(r2.getId(), null, admin));
         assert r2.getStatus() == RequestStatusEnum.PENDENTE : "consumo falhou, continua pendente";
+        assert r2.getAdminComment() == null && r2.getDecidedBy() == null;
+        assert papel.getQuantity() == 16 && papel.getLastRecord() == consumo;
+        assert records.findByItem(papel.getId()).size() == 2;
         requests.decline(r2.getId(), "sem estoque", admin);
         assert r2.getStatus() == RequestStatusEnum.RECUSADO;
 
@@ -76,6 +92,25 @@ public class SelfCheck {
         assert papel.getQuantity() == 0 && !papel.isAvailable();
         assert papel.getLastRecord().getOperation() == RecordOperationEnum.EXCLUSAO;
         assert records.findByItem(papel.getId()).size() == 3; // cadastro, consumo, exclusão
+        assertThrows(ItemNotActiveException.class, () -> ops.toDelete(papel.getId(), admin));
+        assert records.findByItem(papel.getId()).size() == 3;
+
+        ops.toRegister("Papel A4", Integer.MAX_VALUE - 1, 0, "resma", null, admin);
+        assert papel.isAvailable() && papel.getQuantity() == Integer.MAX_VALUE - 1;
+        var ultimaEntrada = ops.toRegister("Papel A4", 1, 0, "resma", null, admin);
+        assert papel.getQuantity() == Integer.MAX_VALUE;
+        assertThrows(OperationErrorException.class,
+                () -> ops.toRegister("Papel A4", 1, 0, "resma", null, admin));
+        assert papel.getQuantity() == Integer.MAX_VALUE && papel.isAvailable();
+        assertThrows(OperationErrorException.class,
+                () -> items.createItem("Papel A4", 1, 0, "resma", null, admin));
+        assert papel.getQuantity() == Integer.MAX_VALUE;
+        assert papel.getLastRecord() == ultimaEntrada && records.findByItem(papel.getId()).size() == 5;
+
+        items.updateItem(papel.getId(), "Papel", null, null, 2);
+        assert "Papel".equals(papel.getName()) && papel.getMinimumStockLevel() == 2;
+        assert papel.getQuantity() == Integer.MAX_VALUE && papel.getLastRecord() == ultimaEntrada;
+        assert records.findByItem(papel.getId()).size() == 5;
 
         System.out.println("SelfCheck OK");
     }

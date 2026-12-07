@@ -21,6 +21,29 @@ java -ea -cp out SelfCheck              # deve imprimir "SelfCheck OK"
 
 ## OpenJML
 
+### Demonstração da entrega
+
+Na raiz do projeto, com OpenJML 21.0.29, execute a checagem de tipos dos fontes e a prova dos três pacotes de negócio:
+
+```sh
+openjml --check -sourcepath src -specspath specs $(find src -name '*.java')
+openjml --esc -progress -timeout=60 -sourcepath src -specspath specs \
+  $(find src/almoxarifado/model src/almoxarifado/service src/almoxarifado/exception -name '*.java')
+```
+
+Nesta entrega, o ESC validou 152 métodos. Pulou a declaração abstrata de `Identifiable.getId()`, os quatro `toString()` das entidades e a sobrecarga de `ItemService.updateItem` que recebe `Integer`. As quatro implementações de `getId()` e a sobrecarga de `updateItem` que recebe o mínimo como `int` foram verificadas.
+
+Para a demonstração curta, prove o laço de busca e confira a linha `at program exit : OK`. Para repetir a checagem no fluxo de aprovação, use o segundo comando.
+
+```sh
+openjml --esc -progress --check-feasibility=exit -timeout=25 --timeout-method=60 \
+  -sourcepath src -specspath specs -method=isBlank src/almoxarifado/service/Search.java
+openjml --esc -progress --check-feasibility=exit -timeout=60 --timeout-method=120 \
+  -sourcepath src -specspath specs -method=accept src/almoxarifado/service/RequestService.java
+```
+
+### Outras execuções
+
 ```
 openjml -esc -specspath specs $(find src -name '*.java')   # verificação estática
 openjml -rac -d out-rac $(find src -name '*.java') && java -cp out-rac:$OPENJML/jmlruntime.jar almoxarifado.cli.Main
@@ -77,3 +100,9 @@ Os comandos acima não checam viabilidade, para a verificação ser mais rápida
 contrato é inviável (o que deixaria a prova vácua), acrescente `-checkFeasibility=all`. A verificação fica bem mais
 lenta (`toRegister` sozinho passa de 15 minutos), e a checagem de viabilidade de `Search.isBlank`,
 `ItemService.findAllItems` e `RecordService.findAll` pode terminar em TIMEOUT, mesmo com a prova em si passando.
+
+## Materiais da apresentação
+
+- [Slides em PDF](docs/apresentacao/almoxarifado-jml.pdf) e [fonte LaTeX](docs/apresentacao/main.tex). Para recompilar com o tema Terminal, execute `latexmk -xelatex main.tex` em `docs/apresentacao/`.
+- [Diagrama de classes](docs/diagrama-de-classes.md) e [versão editável no draw.io](docs/diagrama-de-classes.drawio).
+- [Planilha de quantitativos](Planilha_com_Quantitativos.xlsx). A linha 2 conta as anotações escritas em `src/`. A coluna de métodos inclui construtores e declarações com modificadores JML. A interface tem coluna própria, as sete subclasses são exceções que estendem `RuntimeException` e cada cláusula herdada é contada onde foi declarada. A coluna `pure` conta ocorrências literais de `pure`. Cada laço especificado conta uma vez.

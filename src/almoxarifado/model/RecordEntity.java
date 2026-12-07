@@ -2,8 +2,9 @@ package almoxarifado.model;
 
 import java.time.LocalDateTime;
 
-public class RecordEntity {
-    private final /*@ spec_public @*/ long id;
+public class RecordEntity implements Identifiable {
+    private final /*@ spec_public @*/ long id; //@ in identifier;
+    //@ public represents identifier = id;
     private final /*@ spec_public @*/ UserEntity user;
     private final /*@ spec_public @*/ ItemEntity item;
     private final /*@ spec_public @*/ int quantity;
@@ -23,8 +24,7 @@ public class RecordEntity {
         this.date = LocalDateTime.now();
     }
 
-    //@ public normal_behavior
-    //@     ensures \result == id;
+    @Override
     public /*@ pure @*/ long getId() { return id; }
 
     //@ public normal_behavior
