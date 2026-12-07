@@ -1,0 +1,264 @@
+% Compilar nesta pasta: latexmk -xelatex main.tex
+% Terminal, de Sheikh Azizul Hakim. Distribuição original do tema:
+% https://github.com/skhakim/beamer-theme-terminal (14601776938c36f5d23c97a2ac12652e614e1847)
+% Modelo: https://www.overleaf.com/latex/templates/terminal-theme/yqkbpzybqkyx
+\documentclass[aspectratio=169,10pt]{beamer}
+\usetheme[nosectionpages]{terminal}
+\usepackage{booktabs}
+\usetikzlibrary{arrows.meta}
+\terminalfootprefix{JML}
+\terminalwindow{almoxarifado.java}
+\terminalshell{\$ java -ea -cp out SelfCheck\\SelfCheck OK}
+\title[Almoxarifado CLI]{Almoxarifado CLI}
+\subtitle{O que uma aprovação garante sobre o pedido, o saldo e o registro?}
+\author{Rodrigo Ferreira da Nobrega\\Murilo Antonio Lima da Costa}
+\institute{Lógica Aplicada à Engenharia de Software}
+\date{Dezembro de 2026}
+\begin{document}
+
+\begin{frame}[plain,noframenumbering]
+\titlepage
+\small Prof. Marcel Vinicius Medeiros Oliveira
+\note{Rodrigo, 20 s. Apresentar a dupla, a disciplina e a pergunta sobre quando o estoque deve mudar.}
+\end{frame}
+
+\section{Domínio}
+\begin{frame}{Quando o papel sai do estoque?}
+\begin{tbox}{João pede quatro unidades de papel para uma aula}
+\centering
+\renewcommand{\arraystretch}{1.4}
+\begin{tabular}{@{}llrl@{}}
+\toprule
+Evento & Pedido & Saldo & Histórico do item\\
+\midrule
+Cadastro do papel & --- & 20 & Entrada de 20\\
+João envia o pedido & Pendente & 20 & Entrada de 20\\
+Administrador aceita & Aceito & \textbf{16} & Entrada e consumo de 4\\
+\bottomrule
+\end{tabular}
+\end{tbox}
+\medskip Se o próximo pedido for de 100 unidades, a aprovação falha. O saldo fica em 16 e esse novo pedido continua pendente.
+\note{Rodrigo, 55 s. A criação do pedido não reserva material. A aprovação exige saldo disponível no momento da decisão.}
+\end{frame}
+
+\begin{frame}{Quais classes participam da aprovação?}
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,cls/.style={draw,thick,minimum width=3.1cm,minimum height=.65cm,align=center,font=\small},rel/.style={-{Stealth},thick},lbl/.style={font=\scriptsize,fill=white,inner sep=1pt}]
+\node[cls] (req) at (0,2.3) {RequestService};
+\node[cls] (ops) at (4.4,2.3) {OperationService};
+\node[cls] (rec) at (8.8,2.3) {RecordService};
+\node[cls] (re) at (0,-.3) {RequestEntity};
+\node[cls] (it) at (4.4,-.3) {ItemService};
+\node[cls] (reg) at (8.8,-.3) {RecordEntity};
+\node[cls] (item) at (4.4,-1.85) {ItemEntity};
+\draw[rel] (req)--node[lbl,above]{aprova via}(ops);
+\draw[rel] (ops)--node[lbl,above]{registra via}(rec);
+\draw[rel] (req)--node[lbl,left]{guarda 0..*}(re);
+\draw[rel] (req.south east)--node[lbl,sloped,above]{localiza item}(it.north west);
+\draw[rel] (ops)--node[lbl,right]{consulta}(it);
+\draw[rel] (rec)--node[lbl,right]{guarda 0..*}(reg);
+\draw[rel] (it)--node[lbl,right]{guarda 0..*}(item);
+\draw[rel] (re.south)--(0,-1.85)--node[lbl,above]{solicita 1}(item);
+\draw[rel] (reg.south)--(8.8,-1.85)--node[lbl,above]{refere-se a 1}(item);
+\end{tikzpicture}
+\par\small Recorte do fluxo de estoque. A CLI monta os serviços. UserService autentica os usuários. As coleções ficam em memória.
+\note{Rodrigo, 65 s. Seguir da solicitação à operação, ao item e ao registro. Mencionar usuário e decisor como papéis distintos.}
+\end{frame}
+
+\section{Contratos}
+\begin{frame}[fragile]{Quatro entidades compartilham um contrato}
+\begin{tbox}{Identifiable.java}
+\begin{verbatim}
+public interface Identifiable {
+    //@ public model instance long identifier;
+    //@ public normal_behavior
+    //@     ensures \result == identifier;
+    /*@ pure @*/ long getId();
+}
+\end{verbatim}
+\end{tbox}
+\small Usuário, item, solicitação e registro ligam o identificador abstrato ao próprio campo \texttt{id} com \texttt{represents identifier = id}. Quem chama \texttt{getId()} pode usar a mesma garantia para as quatro classes.
+\note{Rodrigo. Abrir Identifiable e RecordEntity. Mostrar a pós-condição herdada, a representação concreta e o corpo do getter.}
+\end{frame}
+
+\begin{frame}[fragile]{Saldo e disponibilidade andam juntos}
+\begin{tbox}{Invariantes de ItemEntity}
+\begin{verbatim}
+//@ public invariant quantity >= 0;
+//@ public invariant minimumStockLevel >= 0;
+//@ public invariant available <==> (quantity > 0);
+\end{verbatim}
+\end{tbox}
+\small O construtor estabelece a regra. Ao receber zero, \texttt{setQuantity} escreve tanto o saldo quanto a disponibilidade. O \texttt{assignable} do setter permite essas duas escritas.
+\par\medskip\small Com uma unidade em estoque, consumir a última deixa o saldo em zero e o item indisponível.
+\note{Rodrigo, 65 s. Mostrar a relação entre dois campos em todos os estados observáveis e como o construtor estabelece o invariante.}
+\end{frame}
+
+\begin{frame}[fragile]{Quando a reposição deve falhar?}
+\begin{tbox}{ItemEntity.increaseQuantity — trechos dos dois casos}
+\begin{verbatim}
+requires amount > 0;
+requires amount <= Integer.MAX_VALUE - quantity;
+ensures quantity == \old(quantity) + amount;
+
+also public exceptional_behavior
+  requires amount <= 0 || amount > Integer.MAX_VALUE - quantity;
+  assignable \nothing;
+  signals_only OperationErrorException;
+\end{verbatim}
+\end{tbox}
+\small Com saldo máximo menos um, cabe mais uma unidade. A próxima tentativa deve preservar o saldo e o histórico.
+\note{Rodrigo, 65 s. Na fronteira do int a soma ainda pode ser válida. A ordem do teste preserva saldo e histórico se houver estouro.}
+\end{frame}
+
+\begin{frame}{Cruzar o mínimo gera um único aviso}
+\begin{tbox}{ItemEntity.consume \hfill mínimo = 3}
+\centering
+\begin{tabular}{@{}cccl@{}}
+\toprule
+Antes & Consumo & Depois & Retorno\\
+\midrule
+15 & 11 & 4 & falso\\
+4 & 1 & 3 & \textbf{verdadeiro}\\
+3 & 1 & 2 & falso\\
+\bottomrule
+\end{tabular}
+\end{tbox}
+\vspace{.7em}
+O contrato usa o saldo anterior, \texttt{\detokenize{\old(quantity)}}, para distinguir a travessia do limite de um estoque que já estava baixo.
+\note{Murilo, 45 s. Ler as três linhas em sequência. Só a segunda representa cruzamento do mínimo.}
+\end{frame}
+
+\begin{frame}[fragile]{Por que o laço de isBlank funciona?}
+\begin{tbox}{Search.isBlank — propriedade do prefixo}
+\begin{verbatim}
+//@ maintaining 0 <= i && i <= text.length();
+//@ maintaining (\forall int k; 0 <= k && k < i;
+//@                             Character.isWhitespace(text.charAt(k)));
+//@ decreasing text.length() - i;
+\end{verbatim}
+\end{tbox}
+\small Ao chegar a \texttt{i}, todos os caracteres anteriores eram espaços. Se encontrar uma letra, o método retorna falso. Se chegar ao fim, o prefixo cobre a string inteira. A string vazia também satisfaz a condição.
+\note{Murilo, 75 s. Usar uma string vazia e outra com espaços seguidos por uma letra. Explicar prefixo, retorno antecipado e terminação.}
+\end{frame}
+
+\begin{frame}[fragile]{Aprovar é uma operação entre objetos}
+\begin{tbox}{RequestService.accept — trecho do caso normal}
+\begin{verbatim}
+ensures target.status == RequestStatusEnum.ACEITO
+     && target.adminComment == adminComment
+     && target.decidedBy == admin;
+ensures stock.quantity == \old(stock.quantity) - target.quantity;
+\end{verbatim}
+\end{tbox}
+\small O administrador decide. O registro identifica quem pediu o material. A aprovação valida permissão e status antes de baixar o saldo. O OpenJML provou o contrato de \texttt{accept} e confirmou que a saída é alcançável.
+\note{Murilo, 60 s. O trecho é do caso normal. A aprovação rejeitada por falta de saldo deve deixar a solicitação pendente.}
+\end{frame}
+
+\begin{frame}[fragile]{Uma decisão final pode ser desfeita?}
+\begin{tbox}{RequestEntity.java}
+\begin{verbatim}
+/*@ public constraint \old(status) != RequestStatusEnum.PENDENTE
+  @                   ==> status == \old(status);
+  @*/
+\end{verbatim}
+\end{tbox}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.48\textwidth}
+\textbf{Antes da decisão}\\
+O pedido pendente pode ser aceito, recusado ou cancelado conforme a permissão do usuário.
+\end{column}
+\begin{column}{.48\textwidth}
+\textbf{Depois da decisão}\\
+Um pedido aceito conserva esse estado. Tentar devolvê-lo a pendente pelo setter lança \texttt{ModifyStatusException}.
+\end{column}
+\end{columns}
+\note{Murilo. Comparar o invariante de estoque, que descreve um estado, com a restrição que relaciona dois estados da solicitação.}
+\end{frame}
+
+\section{Verificação}
+\begin{frame}{Que evidência cada técnica produz?}
+\begin{description}[Viabilidade\quad]
+\item[SelfCheck] Executa cenários concretos com as asserções Java habilitadas, incluindo o limite de \texttt{int}.
+\item[ESC] Tenta provar o contrato do método sob as pré-condições e as especificações das chamadas.
+\item[Viabilidade] Pergunta se a saída é alcançável no modelo do provador. Uma saída impossível pode esconder uma pós-condição errada.
+\item[Mutação] Introduz um erro conhecido em uma cópia e verifica se o contrato o detecta.
+\end{description}
+\note{Rodrigo, 55 s. Diferenciar provas estáticas e exemplos executados com asserções Java. Explicar o motivo da mutação.}
+\end{frame}
+
+\begin{frame}[fragile]{Demonstração ao vivo de Search.isBlank}
+\begin{tbox}{Na raiz do projeto}
+\begin{verbatim}
+openjml --esc -progress --check-feasibility=exit \
+  -timeout=25 --timeout-method=60 -sourcepath src -specspath specs \
+  -method=isBlank src/almoxarifado/service/Search.java
+\end{verbatim}
+\end{tbox}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.47\textwidth}
+\textbf{Original}\\Saída viável. Um método válido, zero inválidos.
+\end{column}
+\begin{column}{.49\textwidth}
+\textbf{Cópia com mutação}\\Trocar o último \texttt{return true} por \texttt{return false} falha na pós-condição. A entrada vazia já expõe o erro.
+\end{column}
+\end{columns}
+\note{Murilo, 110 s. Deixar o terminal aberto na raiz, executar o comando e apontar a saída viável e o resumo. Para exemplificar a mutação, citar a falha de pós-condição observada na cópia.}
+\end{frame}
+
+\begin{frame}{O que a verificação cobriu?}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.49\textwidth}
+\begin{tbox}{OpenJML 21.0.29 / ESC}
+{\LARGE\bfseries 152}\quad métodos válidos\\[4pt]
+0 inválidos, 0 erros, 0 timeouts.\\
+Pacotes verificados: \texttt{model}, \texttt{service} e \texttt{exception}.
+\end{tbox}
+\end{column}
+\begin{column}{.47\textwidth}
+\textbf{6 métodos pulados}\\[3pt]
+Quatro \texttt{toString()}, uma sobrecarga de \texttt{updateItem} com \texttt{Integer} e a declaração abstrata de \texttt{getId()}. Os quatro getters concretos passaram.
+\end{column}
+\end{columns}
+\medskip\small A CLI entrou na checagem de tipos. No Java 17, o teste funcional com asserções habilitadas terminou em \texttt{SelfCheck OK}.
+\note{Murilo. A prova usa os contratos das dependências. Não confundir os métodos válidos no ESC com a contagem de declarações anotadas.}
+\end{frame}
+
+\begin{frame}{O que os contratos descrevem?}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.47\textwidth}
+\begin{tbox}{Estrutura}
+\begin{tabular}{@{}lr@{}}
+Classes anotadas & 17\\
+Interface anotada & 1\\
+Classes que a implementam & 4\\
+Declarações de método\textsuperscript{*} & 141\\
+Laços especificados & 19\\
+\end{tabular}
+\end{tbox}
+\end{column}
+\begin{column}{.49\textwidth}
+\begin{tbox}{Cláusulas em \texttt{src/}}
+\begin{tabular}{@{}lr@{}}
+\texttt{requires} & 343\\
+\texttt{ensures} & 245\\
+\texttt{invariant} & 3\\
+\texttt{initially} / \texttt{constraint} & 1 cada\\
+\texttt{assert} / \texttt{represents} & 1 / 5\\
+\end{tabular}
+\end{tbox}
+\end{column}
+\end{columns}
+\smallskip\footnotesize\textsuperscript{*}Inclui construtores e declarações com modificadores JML. Cada contrato herdado é contado onde foi escrito.
+\note{Murilo. A planilha acompanha a mesma revisão dos fontes. Dar como exemplo as quatro representações do identificador e a quinta, do estoque baixo.}
+\end{frame}
+
+\begin{frame}{O que acontece com o pedido de João?}
+\begin{tbox}{Após a aprovação}
+\centering\Large Pedido aceito\quad /\quad Saldo 16\quad /\quad Consumo 4
+\end{tbox}
+\medskip O contrato de \texttt{accept} relaciona esses três resultados. O SelfCheck acompanha o mesmo item até o histórico e confere quem solicitou o material e quem autorizou a retirada.
+\vfill{\tiny Tema Terminal de Sheikh Azizul Hakim, disponível no Overleaf.}
+\note{Rodrigo e Murilo. Retomar a pergunta inicial e abrir para perguntas.}
+\end{frame}
+\end{document}
