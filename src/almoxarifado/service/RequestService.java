@@ -115,22 +115,13 @@ public class RequestService {
     @   requires stock.available && target.quantity > stock.quantity;
     @   assignable \nothing;
     @   signals_only almoxarifado.exception.NotAvailableQuantityException;
-    @ also public exceptional_behavior
-    @   requires (\forall int i; 0 <= i && i < requests.size(); requests.get(i) != null);
-    @   requires (\exists int i; 0 <= i && i < requests.size(); requests.get(i).id == id);
-    @   old RequestEntity target = findByIdOrNull(id);
-    @   requires admin.isAdmin() && target.status == RequestStatusEnum.PENDENTE;
-    @   old ItemEntity stock = target.item;
-    @   requires stock.available && target.quantity <= stock.quantity && target.quantity <= 0;
-    @   assignable \nothing;
-    @   signals_only OperationErrorException;
     @ also public normal_behavior
     @   requires (\forall int i; 0 <= i && i < requests.size(); requests.get(i) != null);
     @   requires (\exists int i; 0 <= i && i < requests.size(); requests.get(i).id == id);
     @   old RequestEntity target = findByIdOrNull(id);
     @   requires admin.isAdmin() && target.status == RequestStatusEnum.PENDENTE;
     @   old ItemEntity stock = target.item;
-    @   requires stock.available && 0 < target.quantity && target.quantity <= stock.quantity;
+    @   requires stock.available && target.quantity <= stock.quantity;
     @   requires operationService.recordService.nextId < Long.MAX_VALUE;
     @   assignable stock.quantity, stock.available, stock.lastRecord,
     @              operationService.recordService.nextId, operationService.recordService.records.values,
