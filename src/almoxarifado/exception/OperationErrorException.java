@@ -8,7 +8,7 @@ public class OperationErrorException extends RuntimeException {
     }
 
     //@ public normal_behavior
-    //@   ensures standardThrowable(message);
+    //-RAC@ ensures standardThrowable(message);
     public /*@ pure @*/ OperationErrorException(String message) {
         super(message);
     }

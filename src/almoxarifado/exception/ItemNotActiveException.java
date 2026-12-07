@@ -8,7 +8,7 @@ public class ItemNotActiveException extends RuntimeException {
     }
 
     //@ public normal_behavior
-    //@   ensures standardThrowable(message);
+    //-RAC@ ensures standardThrowable(message);
     public /*@ pure @*/ ItemNotActiveException(String message) {
         super(message);
     }
