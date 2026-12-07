@@ -20,6 +20,7 @@ public class RequestService {
     // A lista só cresce (não há remoção), então os ids são sequenciais: a i-ésima solicitação tem id i + 1.
     //@ public invariant nextId == requests.size() + 1;
     //@ public invariant (\forall int i; 0 <= i && i < requests.size(); requests.values[i] != null && requests.values[i].id == i + 1);
+    //@ public initially nextId == 1 && requests.size() == 0;
 
     /*@ public normal_behavior
       @   ensures this.itemService == itemService && this.operationService == operationService;
