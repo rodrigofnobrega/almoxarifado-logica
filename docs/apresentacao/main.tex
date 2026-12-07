@@ -5,7 +5,7 @@
 \documentclass[aspectratio=169,10pt]{beamer}
 \usetheme[nosectionpages]{terminal}
 \usepackage{booktabs}
-\usetikzlibrary{arrows.meta}
+\usetikzlibrary{arrows.meta,fit,positioning,shapes.multipart}
 \terminalfootprefix{JML}
 \terminalwindow{almoxarifado.java}
 \terminalshell{\$ java -ea -cp out SelfCheck\\SelfCheck OK}
@@ -23,6 +23,32 @@
 \end{frame}
 
 \section{Domínio}
+\begin{frame}{Que problema o sistema resolve?}
+\begin{tbox}{Almoxarifado CLI}
+Controle do material de um almoxarifado pela linha de comando, em Java puro e com os dados em memória.
+\end{tbox}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.48\textwidth}
+\textbf{Usuário}
+\begin{itemize}
+\item consulta os itens em estoque
+\item pede material ao almoxarifado
+\item acompanha e cancela os próprios pedidos
+\end{itemize}
+\end{column}
+\begin{column}{.48\textwidth}
+\textbf{Administrador}
+\begin{itemize}
+\item cadastra, repõe, consome e exclui itens
+\item aceita ou recusa pedidos
+\item gerencia usuários e consulta o histórico
+\end{itemize}
+\end{column}
+\end{columns}
+\medskip\small O saldo nunca fica negativo, toda movimentação vira registro e cruzar o estoque mínimo gera aviso. O trabalho especifica essas regras em JML e as verifica com o OpenJML.
+\note{Rodrigo, 40 s. Apresentar os dois papéis e as regras que os contratos vão garantir.}
+\end{frame}
+
 \begin{frame}{Quando o papel sai do estoque?}
 \begin{tbox}{João pede quatro unidades de papel para uma aula}
 \centering
@@ -39,6 +65,71 @@ Administrador aceita & Aceito & \textbf{16} & Entrada e consumo de 4\\
 \end{tbox}
 \medskip Se o próximo pedido for de 100 unidades, a aprovação falha. O saldo fica em 16 e esse novo pedido continua pendente.
 \note{Rodrigo, 55 s. A criação do pedido não reserva material. A aprovação exige saldo disponível no momento da decisão.}
+\end{frame}
+
+\begin{frame}{Como o projeto está organizado?}
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,font=\scriptsize,
+  cls/.style={draw,thick,fill=white,minimum width=2.75cm,minimum height=.55cm,align=center},
+  rel/.style={-{Stealth},thick},
+  agg/.style={{Diamond[open,length=7pt,width=5pt]}-,thick},
+  gen/.style={-{Triangle[open]},thick},
+  pkg/.style={draw,dashed,inner sep=5pt},
+  pkgname/.style={font=\tiny\bfseries,anchor=south west,inner sep=1pt},
+  lbl/.style={font=\tiny,fill=white,inner sep=1pt}]
+\node[cls] (main) at (0,2.45) {Main};
+\node[cls,text width=5.6cm,font=\tiny] (exc) at (5.2,2.45) {EntityNotFound · ItemNotActive · ModifyStatus\\NotAvailableQuantity · OperationError\\PasswordInvalid · UnauthorizedAccess};
+\node[cls] (rte) at (9.6,2.45) {RuntimeException};
+\node[pkgname] at (exc.north west) {exception (sufixo Exception)};
+\node[pkgname] at (main.north west) {cli};
+\draw[gen] (exc)--(rte);
+\node[cls] (us) at (0,0) {UserService};
+\node[cls] (is) at (3.2,0) {ItemService};
+\node[cls] (rs) at (6.4,0) {RecordService};
+\node[cls] (qs) at (9.6,0) {RequestService};
+\node[cls] (os) at (4.8,1.1) {OperationService};
+\node[cls] (se) at (9.6,1.1) {«utility» Search};
+\node[pkg,fit=(us)(qs)(os)(se)] (svc) {};
+\node[pkgname] at (svc.north west) {service};
+\draw[rel] (4,.825)--(4,.275);
+\draw[rel] (5.6,.825)--(5.6,.275);
+\draw[rel] (qs.north west)--(os.south east);
+\draw[rel] (10.2,-.275)--(10.2,-.75)-|(3.9,-.275);
+\node[cls] (ue) at (0,-1.45) {UserEntity};
+\node[cls] (ie) at (3.2,-1.45) {ItemEntity};
+\node[cls] (re) at (6.4,-1.45) {RecordEntity};
+\node[cls] (qe) at (9.6,-1.45) {RequestEntity};
+\node[pkg,fit=(ue)(qe)] (mdl) {};
+\node[pkgname] at (mdl.south west) [anchor=north west] {model (detalhes no próximo slide)};
+\foreach \s/\e in {us/ue,is/ie,rs/re,qs/qe}
+  \draw[agg] ([xshift=-.4cm]\s.south)--node[lbl,pos=.8,left]{0..*}([xshift=-.4cm]\e.north);
+\draw[{Diamond[length=7pt,width=5pt]}-,thick] (main.south)--node[lbl,right]{1 de cada}(main.south|-svc.north);
+\draw[rel] (main.west)--++(-.3,0)|-node[lbl,pos=.25,left]{0..1}(ue.west);
+\end{tikzpicture}
+\par\small Main cria os cinco serviços e guarda o usuário logado. Cada serviço guarda sua coleção em memória. Os serviços de consulta usam Search na busca textual.
+\note{Rodrigo, 45 s. Percorrer de cima para baixo: CLI, serviços, entidades. Destacar que OperationService concentra entrada e consumo de estoque.}
+\end{frame}
+
+\begin{frame}{Quais dados as entidades guardam?}
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,
+  ent/.style={draw,thick,fill=white,rectangle split,rectangle split parts=2,text width=3.15cm,inner xsep=2pt,font=\tiny,anchor=north,align=left},
+  enm/.style={draw,thick,fill=white,align=center,font=\tiny,minimum height=.55cm},
+  real/.style={dashed,thick}]
+\node[draw,thick,align=center,font=\tiny] (idf) at (5.25,2.55) {«interface» \textbf{Identifiable}\\+getId(): long};
+\node[ent] (ue) at (0,1.55) {\centering\textbf{UserEntity}\nodepart{two}-id: long\\-name: String\\-email: String\\-passwordHash: String\\-active: boolean\\-role: Role};
+\node[ent] (ie) at (3.5,1.55) {\centering\textbf{ItemEntity}\nodepart{two}-id: long\\-name: String\\-type: String\\-assetCode: long\\-hasAssetCode: boolean\\-quantity: int\\-minimumStockLevel: int\\-available: boolean\\-createdAt: LocalDateTime\\-updatedAt: LocalDateTime\\-createdBy: UserEntity\\-lastRecord: RecordEntity [0..1]};
+\node[ent] (re) at (7,1.55) {\centering\textbf{RecordEntity}\nodepart{two}-id: long\\-user: UserEntity\\-item: ItemEntity\\-quantity: int\\-operation: RecordOperationEnum\\-date: LocalDateTime};
+\node[ent] (qe) at (10.5,1.55) {\centering\textbf{RequestEntity}\nodepart{two}-id: long\\-status: RequestStatusEnum\\-description: String\\-quantity: int\\-adminComment: String [0..1]\\-user: UserEntity\\-item: ItemEntity\\-decidedBy: UserEntity [0..1]\\-createdAt: LocalDateTime\\-updatedAt: LocalDateTime};
+\foreach \e in {ue,ie,re,qe} \draw[real] (\e.north)--(\e.north|-0,2.05);
+\draw[real] (0,2.05)--(10.5,2.05);
+\draw[real,-{Triangle[open]}] (5.25,2.05)--(idf.south);
+\node[enm,below=.2cm of ue] {«enumeration» \textbf{Role}\\ADMIN · USER};
+\node[enm,below=.2cm of re] {«enumeration» \textbf{RecordOperationEnum}\\CADASTRO · CONSUMO · EXCLUSAO};
+\node[enm,below=.2cm of qe] {«enumeration» \textbf{RequestStatusEnum}\\PENDENTE · ACEITO\\RECUSADO · CANCELADO};
+\end{tikzpicture}
+\par\small As quatro entidades implementam \texttt{Identifiable}. Getters, setters e \texttt{toString} omitidos.
+\note{Rodrigo, 40 s. Mostrar que item, registro e pedido apontam para usuário e item. Os enums fecham os estados possíveis.}
 \end{frame}
 
 \begin{frame}{Quais classes participam da aprovação?}
