@@ -342,6 +342,9 @@ public class RequestService {
       @   ensures (\forall int i; 0 <= i && i < requests.size(); requests.get(i).status != status) ==> \result == 0;
       @   ensures (\forall int i; 0 <= i && i < requests.size(); requests.get(i).status == status)
       @           ==> \result == requests.size();
+      @   ensures (\exists int i; 0 <= i && i < requests.size(); requests.get(i).status == status) ==> \result > 0;
+      @   ensures (\exists int i; 0 <= i && i < requests.size(); requests.get(i).status != status)
+      @           ==> \result < requests.size();
       @*/
     public /*@ pure @*/ int countByStatus(RequestStatusEnum status) {
         int total = 0;
@@ -349,6 +352,8 @@ public class RequestService {
         //@ maintaining 0 <= total && total <= i;
         //@ maintaining (\forall int k; 0 <= k && k < i; requests.get(k).status != status) ==> total == 0;
         //@ maintaining (\forall int k; 0 <= k && k < i; requests.get(k).status == status) ==> total == i;
+        //@ maintaining (\exists int k; 0 <= k && k < i; requests.get(k).status == status) ==> total > 0;
+        //@ maintaining (\exists int k; 0 <= k && k < i; requests.get(k).status != status) ==> total < i;
         //@ decreasing requests.size() - i;
         for (int i = 0; i < requests.size(); i++) {
             RequestEntity request = requests.get(i);
