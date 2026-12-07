@@ -40,10 +40,12 @@ final class Search {
 
     // String.isBlank não tem especificação no OpenJML; sem ela o ESC trata a chamada como 'assignable \everything'.
     /*@ normal_behavior
-      @   ensures true;
+      @   ensures \result <==> (\forall int k; 0 <= k && k < text.length();
+      @                                      Character.isWhitespace(text.charAt(k)));
       @*/
     static /*@ spec_public pure @*/ boolean isBlank(String text) {
         //@ maintaining 0 <= i && i <= text.length();
+        //@ maintaining (\forall int k; 0 <= k && k < i; Character.isWhitespace(text.charAt(k)));
         //@ decreasing text.length() - i;
         for (int i = 0; i < text.length(); i++) {
             if (!Character.isWhitespace(text.charAt(i))) {
