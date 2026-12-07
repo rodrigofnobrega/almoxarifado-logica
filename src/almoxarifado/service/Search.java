@@ -40,18 +40,19 @@ final class Search {
     }
 
     // String.isBlank não tem especificação no OpenJML; sem ela o ESC trata a chamada como 'assignable \everything'.
+    // Sem a teoria de strings do SMT: com ela, o z3 5.1.0 devolve "unknown" (canceled) ou prova, conforme as classes
+    // carregadas junto; com charAt sem essa teoria a prova é estável.
     /*@ normal_behavior
       @   ensures \result <==> (\forall int k; 0 <= k && k < text.length();
       @                                      Character.isWhitespace(text.charAt(k)));
       @*/
+    //@ @org.jmlspecs.annotation.Options("--smt-strings=false")
     static /*@ spec_public pure @*/ boolean isBlank(String text) {
         //@ maintaining 0 <= i && i <= text.length();
         //@ maintaining (\forall int k; 0 <= k && k < i; Character.isWhitespace(text.charAt(k)));
         //@ decreasing text.length() - i;
         for (int i = 0; i < text.length(); i++) {
             if (!Character.isWhitespace(text.charAt(i))) {
-                // Testemunha explícita: sem ela o z3 devolve "unknown" neste caminho, conforme as classes carregadas.
-                //@ assert !(\forall int k; 0 <= k && k < text.length(); Character.isWhitespace(text.charAt(k)));
                 return false;
             }
         }
