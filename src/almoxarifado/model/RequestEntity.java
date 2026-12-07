@@ -17,6 +17,8 @@ public class RequestEntity implements Identifiable {
     private final /*@ spec_public @*/ ItemEntity item;
     private /*@ spec_public nullable @*/ UserEntity decidedBy;
 
+    //@ public constraint \old(status) != RequestStatusEnum.PENDENTE ==> status == \old(status);
+
     /*@ public normal_behavior
       @   ensures this.id == id && this.status == status && this.description == description;
       @   ensures this.quantity == quantity && this.user == user && this.item == item;
@@ -41,10 +43,21 @@ public class RequestEntity implements Identifiable {
     //@     ensures \result == status;
     public /*@ pure @*/ RequestStatusEnum getStatus() { return status; }
 
-    //@ public normal_behavior
-    //@     assignable this.status;
-    //@     ensures this.status == status;
-    public void setStatus(RequestStatusEnum status) { this.status = status; }
+    /*@ public normal_behavior
+      @   requires this.status == RequestStatusEnum.PENDENTE || this.status == status;
+      @   assignable this.status;
+      @   ensures this.status == status;
+      @ also public exceptional_behavior
+      @   requires this.status != RequestStatusEnum.PENDENTE && this.status != status;
+      @   assignable \nothing;
+      @   signals_only ModifyStatusException;
+      @*/
+    public void setStatus(RequestStatusEnum status) {
+        if (this.status != status) {
+            validateStatus(status);
+            this.status = status;
+        }
+    }
 
     public String getDescription() { return description; }
 
@@ -102,7 +115,7 @@ public class RequestEntity implements Identifiable {
                        /*@ nullable @*/ UserEntity decidedBy) {
         validateStatus(status);
 
-        setStatus(status);
+        this.status = status;
         setAdminComment(adminComment);
         setUpdatedAt(LocalDateTime.now());
         setDecidedBy(decidedBy);

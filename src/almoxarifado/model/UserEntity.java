@@ -9,6 +9,8 @@ public class UserEntity implements Identifiable {
     private /*@ spec_public @*/ boolean active;
     private /*@ spec_public @*/ Role role;
 
+    //@ public initially active;
+
     /*@ public normal_behavior
       @   ensures this.id == id && this.name == name && this.email == email;
       @   ensures this.passwordHash == passwordHash && this.role == role;
