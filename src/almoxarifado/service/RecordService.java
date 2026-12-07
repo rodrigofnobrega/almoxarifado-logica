@@ -13,6 +13,10 @@ public class RecordService {
     private final /*@ spec_public @*/ List<RecordEntity> records = new ArrayList<>();
     private /*@ spec_public @*/ long nextId = 1;
 
+    // A lista só cresce (não há remoção), então os ids são sequenciais: o i-ésimo registro tem id i + 1.
+    //@ public invariant nextId == records.size() + 1;
+    //@ public invariant (\forall int i; 0 <= i && i < records.size(); records.values[i] != null && records.values[i].id == i + 1);
+
     /*@ public normal_behavior
       @   requires nextId < Long.MAX_VALUE;
       @   requires quantity >= 0;

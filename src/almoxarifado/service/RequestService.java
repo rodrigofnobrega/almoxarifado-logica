@@ -123,6 +123,7 @@ public class RequestService {
     @   old ItemEntity stock = target.item;
     @   requires stock.available && target.quantity <= stock.quantity;
     @   requires operationService.recordService.nextId < Long.MAX_VALUE;
+    @   requires \invariant_for(operationService.recordService);
     @   assignable stock.quantity, stock.available, stock.lastRecord,
     @              operationService.recordService.nextId, operationService.recordService.records.values,
     @              target.status, target.adminComment, target.updatedAt, target.decidedBy;
