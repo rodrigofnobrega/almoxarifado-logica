@@ -25,6 +25,7 @@ public class UserService {
     // A lista só cresce (a desativação é lógica), então os ids são sequenciais: o i-ésimo usuário tem id i + 1.
     //@ public invariant nextId == users.size() + 1;
     //@ public invariant (\forall int i; 0 <= i && i < users.size(); users.values[i] != null && users.values[i].id == i + 1);
+    //@ public initially nextId == 1 && users.size() == 0;
 
     /** Cadastra um usuário comum (já ativo). */
     /*@ public exceptional_behavior
