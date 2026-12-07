@@ -221,7 +221,7 @@ Pacotes verificados: \texttt{model}, \texttt{service} e \texttt{exception}.
 Quatro \texttt{toString()}, uma sobrecarga de \texttt{updateItem} com \texttt{Integer} e a declaração abstrata de \texttt{getId()}. Os quatro getters concretos passaram.
 \end{column}
 \end{columns}
-\medskip\small A CLI entrou na checagem de tipos. No Java 17, o teste funcional com asserções habilitadas terminou em \texttt{SelfCheck OK}.
+\medskip\small A CLI entrou na checagem de tipos. No Java 17, o teste funcional com asserções habilitadas terminou em \texttt{SelfCheck OK}. Na JVM do OpenJML, com o RAC ligado nas entidades e exceções, também.
 \note{Murilo. A prova usa os contratos das dependências. Não confundir os métodos válidos no ESC com a contagem de declarações anotadas.}
 \end{frame}
 
@@ -233,7 +233,7 @@ Quatro \texttt{toString()}, uma sobrecarga de \texttt{updateItem} com \texttt{In
 Classes anotadas & 17\\
 Interface anotada & 1\\
 Classes que a implementam & 4\\
-Declarações de método\textsuperscript{*} & 141\\
+Declarações de método\textsuperscript{*} & 152\\
 Laços especificados & 19\\
 \end{tabular}
 \end{tbox}
@@ -241,11 +241,11 @@ Laços especificados & 19\\
 \begin{column}{.49\textwidth}
 \begin{tbox}{Cláusulas em \texttt{src/}}
 \begin{tabular}{@{}lr@{}}
-\texttt{requires} & 343\\
-\texttt{ensures} & 245\\
-\texttt{invariant} & 3\\
-\texttt{initially} / \texttt{constraint} & 1 cada\\
-\texttt{assert} / \texttt{represents} & 1 / 5\\
+\texttt{requires} & 298\\
+\texttt{ensures} & 273\\
+\texttt{invariant} & 19\\
+\texttt{initially} / \texttt{constraint} & 7 / 5\\
+\texttt{assert} / \texttt{helper} / \texttt{represents} & 5 / 7 / 5\\
 \end{tabular}
 \end{tbox}
 \end{column}
