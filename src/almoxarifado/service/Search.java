@@ -5,12 +5,10 @@ import java.util.Locale;
 
 /** Busca textual sem acento e sem diferenciar maiúsculas (porta do StringUtil.deaccent da API). */
 final class Search {
-    private Search() {
+    //@ private normal_behavior
+    private /*@ pure @*/ Search() {
     }
 
-    // Pode lançar: o String.jml do OpenJML não especifica replaceAll (está como FIXME).
-    // Locale explícito (o mesmo que toLowerCase() usa): a especificação de toLowerCase() no OpenJML é um programa
-    // modelo que gera "internal JML error" na checagem de viabilidade.
     /*@ behavior
       @   ensures \result != null;
       @*/
@@ -38,7 +36,6 @@ final class Search {
         return true;
     }
 
-    // String.isBlank não tem especificação no OpenJML; sem ela o ESC trata a chamada como 'assignable \everything'.
     /*@ normal_behavior
       @   ensures \result <==> (\forall int k; 0 <= k && k < text.length();
       @                                      Character.isWhitespace(text.charAt(k)));

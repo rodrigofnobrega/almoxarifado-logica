@@ -9,7 +9,7 @@ public class RequestEntity implements Identifiable {
     //@ public represents identifier = id;
     private /*@ spec_public @*/ RequestStatusEnum status;
     private final /*@ spec_public @*/ String description;
-    private final LocalDateTime createdAt;
+    private final /*@ spec_public @*/ LocalDateTime createdAt;
     private /*@ spec_public @*/ LocalDateTime updatedAt;
     private final /*@ spec_public @*/ int quantity;
     private /*@ spec_public nullable @*/ String adminComment;
@@ -17,9 +17,14 @@ public class RequestEntity implements Identifiable {
     private final /*@ spec_public @*/ ItemEntity item;
     private /*@ spec_public nullable @*/ UserEntity decidedBy;
 
+    //@ public invariant quantity > 0;
+    //@ public initially status == RequestStatusEnum.PENDENTE && adminComment == null && decidedBy == null;
     //@ public constraint \old(status) != RequestStatusEnum.PENDENTE ==> status == \old(status);
 
     /*@ public normal_behavior
+      @   requires id >= 1;
+      @   requires quantity > 0;
+      @   requires status == RequestStatusEnum.PENDENTE;
       @   ensures this.id == id && this.status == status && this.description == description;
       @   ensures this.quantity == quantity && this.user == user && this.item == item;
       @   ensures this.adminComment == null && this.decidedBy == null;
@@ -59,11 +64,17 @@ public class RequestEntity implements Identifiable {
         }
     }
 
-    public String getDescription() { return description; }
+    //@ public normal_behavior
+    //@     ensures \result == description;
+    public /*@ pure @*/ String getDescription() { return description; }
 
-    public LocalDateTime getCreatedAt() { return createdAt; }
+    //@ public normal_behavior
+    //@     ensures \result == createdAt;
+    public /*@ pure @*/ LocalDateTime getCreatedAt() { return createdAt; }
 
-    public LocalDateTime getUpdatedAt() { return updatedAt; }
+    //@ public normal_behavior
+    //@     ensures \result == updatedAt;
+    public /*@ pure @*/ LocalDateTime getUpdatedAt() { return updatedAt; }
 
     //@ public normal_behavior
     //@     assignable this.updatedAt;
@@ -114,6 +125,7 @@ public class RequestEntity implements Identifiable {
     public void update(RequestStatusEnum status, /*@ nullable @*/ String adminComment,
                        /*@ nullable @*/ UserEntity decidedBy) {
         validateStatus(status);
+        //@ assert this.status == RequestStatusEnum.PENDENTE && this.status != status;
 
         this.status = status;
         setAdminComment(adminComment);

@@ -9,9 +9,13 @@ public class RecordEntity implements Identifiable {
     private final /*@ spec_public @*/ ItemEntity item;
     private final /*@ spec_public @*/ int quantity;
     private final /*@ spec_public @*/ RecordOperationEnum operation;
-    private final LocalDateTime date;
+    private final /*@ spec_public @*/ LocalDateTime date;
+
+    //@ public invariant quantity >= 0;
 
     /*@ public normal_behavior
+      @   requires id >= 1;
+      @   requires quantity >= 0;
       @   ensures this.id == id && this.user == user && this.item == item;
       @   ensures this.quantity == quantity && this.operation == operation;
       @*/
@@ -35,11 +39,17 @@ public class RecordEntity implements Identifiable {
     //@     ensures \result == item;
     public /*@ pure @*/ ItemEntity getItem() { return item; }
 
-    public int getQuantity() { return quantity; }
+    //@ public normal_behavior
+    //@     ensures \result == quantity;
+    public /*@ pure @*/ int getQuantity() { return quantity; }
 
-    public RecordOperationEnum getOperation() { return operation; }
+    //@ public normal_behavior
+    //@     ensures \result == operation;
+    public /*@ pure @*/ RecordOperationEnum getOperation() { return operation; }
 
-    public LocalDateTime getDate() { return date; }
+    //@ public normal_behavior
+    //@     ensures \result == date;
+    public /*@ pure @*/ LocalDateTime getDate() { return date; }
 
     // Fora do ESC: o contrato herdado de Object.toString exige \result.chars == modelString, que nenhuma
     // sobrescrita consegue provar (falha até com return "x").

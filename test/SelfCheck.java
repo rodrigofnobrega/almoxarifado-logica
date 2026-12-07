@@ -112,6 +112,21 @@ public class SelfCheck {
         assert papel.getQuantity() == Integer.MAX_VALUE && papel.getLastRecord() == ultimaEntrada;
         assert records.findByItem(papel.getId()).size() == 5;
 
+        // Ativar quem já está ativo ou desativar duas vezes é erro de operação, não de usuário inexistente.
+        assertThrows(OperationErrorException.class, () -> users.activateUser(joao.getId()));
+        users.disableUser(maria.getId());
+        assertThrows(OperationErrorException.class, () -> users.disableUser(maria.getId()));
+        assert joao.isActive() && !maria.isActive();
+
+        // Operações de estoque exigem administrador no serviço, não só no menu da CLI.
+        int itensAntes = items.count();
+        assertThrows(UnauthorizedAccessException.class, () -> ops.toRegister("Borracha", 1, 0, "unidade", null, joao));
+        assertThrows(UnauthorizedAccessException.class, () -> ops.toRegister("Papel", 1, 0, "resma", null, joao));
+        assertThrows(UnauthorizedAccessException.class, () -> ops.toConsume(joao, papel.getId(), 1));
+        assertThrows(UnauthorizedAccessException.class, () -> ops.toDelete(papel.getId(), joao));
+        assert items.count() == itensAntes && papel.getQuantity() == Integer.MAX_VALUE && papel.isAvailable();
+        assert papel.getLastRecord() == ultimaEntrada && records.findByItem(papel.getId()).size() == 5;
+
         System.out.println("SelfCheck OK");
     }
 

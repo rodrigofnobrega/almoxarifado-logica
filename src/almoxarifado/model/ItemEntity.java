@@ -21,18 +21,22 @@ public class ItemEntity implements Identifiable {
     private /*@ spec_public @*/ int minimumStockLevel; //@ in lowStock;
     //@ public represents lowStock = quantity <= minimumStockLevel;
     private /*@ spec_public @*/ String type;
-    private final LocalDateTime createdAt;
+    private final /*@ spec_public @*/ LocalDateTime createdAt;
     private /*@ spec_public @*/ LocalDateTime updatedAt;
     private /*@ spec_public @*/ boolean available;
-    private final UserEntity createdBy;
+    private final /*@ spec_public @*/ UserEntity createdBy;
     private /*@ spec_public nullable @*/ RecordEntity lastRecord;
 
     //@ public invariant quantity >= 0;
     //@ public invariant available <==> (quantity > 0);
     //@ public invariant minimumStockLevel >= 0;
+    //@ public invariant hasAssetCode ==> assetCode >= 0;
+    //@ public initially lastRecord == null;
 
     /*@ public normal_behavior
+      @   requires id >= 1;
       @   requires quantity >= 0 && minimumStockLevel >= 0;
+      @   requires assetCode == null || assetCode.longValue() >= 0;
       @   ensures this.id == id && this.name == name && this.type == type;
       @   ensures this.quantity == quantity && this.minimumStockLevel == minimumStockLevel;
       @   ensures this.hasAssetCode == (assetCode != null);
@@ -73,6 +77,7 @@ public class ItemEntity implements Identifiable {
     public /*@ pure nullable @*/ Long getAssetCode() { return hasAssetCode ? assetCode : null; }
 
     //@ public normal_behavior
+    //@     requires assetCode == null || assetCode.longValue() >= 0;
     //@     assignable this.hasAssetCode, this.assetCode;
     //@     ensures this.hasAssetCode == (assetCode != null);
     //@     ensures assetCode != null ==> this.assetCode == assetCode.longValue();
@@ -104,16 +109,22 @@ public class ItemEntity implements Identifiable {
     //@     ensures this.minimumStockLevel == minimumStockLevel;
     public void setMinimumStockLevel(int minimumStockLevel) { this.minimumStockLevel = minimumStockLevel; }
 
-    public String getType() { return type; }
+    //@ public normal_behavior
+    //@     ensures \result == type;
+    public /*@ pure @*/ String getType() { return type; }
 
     //@ public normal_behavior
     //@     assignable this.type;
     //@     ensures this.type == type;
     public void setType(String type) { this.type = type; }
 
-    public LocalDateTime getCreatedAt() { return createdAt; }
+    //@ public normal_behavior
+    //@     ensures \result == createdAt;
+    public /*@ pure @*/ LocalDateTime getCreatedAt() { return createdAt; }
 
-    public LocalDateTime getUpdatedAt() { return updatedAt; }
+    //@ public normal_behavior
+    //@     ensures \result == updatedAt;
+    public /*@ pure @*/ LocalDateTime getUpdatedAt() { return updatedAt; }
 
     //@ public normal_behavior
     //@     assignable this.updatedAt;
@@ -124,7 +135,9 @@ public class ItemEntity implements Identifiable {
     //@     ensures \result == available;
     public /*@ pure @*/ boolean isAvailable() { return available; }
 
-    public UserEntity getCreatedBy() { return createdBy; }
+    //@ public normal_behavior
+    //@     ensures \result == createdBy;
+    public /*@ pure @*/ UserEntity getCreatedBy() { return createdBy; }
 
     //@ public normal_behavior
     //@     ensures \result == lastRecord;
@@ -233,6 +246,7 @@ public class ItemEntity implements Identifiable {
         boolean wasAboveMinimum = quantity > minimumStockLevel;
 
         decreaseQuantity(amount);
+        //@ assert quantity == \old(quantity) - amount;
 
         return wasAboveMinimum && quantity <= minimumStockLevel;
     }

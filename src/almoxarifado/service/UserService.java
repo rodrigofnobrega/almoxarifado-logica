@@ -21,6 +21,15 @@ public class UserService {
 
     private final /*@ spec_public @*/ List<UserEntity> users = new ArrayList<>();
     private /*@ spec_public @*/ long nextId = 1;
+
+    // A lista só cresce (a desativação é lógica), então os ids são sequenciais: o i-ésimo usuário tem id i + 1.
+    //@ public invariant nextId == users.size() + 1;
+    // Segue da linha de cima, mas o ESC não sabe que size() >= 0; os construtores das entidades exigem id >= 1.
+    //@ public invariant nextId >= 1;
+    //@ public invariant (\forall int i; 0 <= i && i < users.size(); users.values[i] != null && users.values[i].id == i + 1);
+    //@ public initially nextId == 1 && users.size() == 0;
+    //@ public constraint nextId >= \old(nextId) && users.size() >= \old(users.size());
+
     /** Cadastra um usuário comum (já ativo). */
     /*@ public exceptional_behavior
       @   requires name == null || Search.isBlank(name);
@@ -39,14 +48,12 @@ public class UserService {
       @ also public exceptional_behavior
       @   requires name != null && !Search.isBlank(name) && email != null && Pattern.matches(EMAIL_REGEX, email)
       @            && password != null && password.length() >= MIN_PASSWORD_LENGTH;
-      @   requires (\forall int i; 0 <= i && i < users.size(); users.get(i) != null);
       @   requires (\exists int i; 0 <= i && i < users.size(); users.get(i).email.equals(email));
       @   assignable \nothing;
       @   signals_only OperationErrorException;
       @ also public normal_behavior
       @   requires name != null && !Search.isBlank(name) && email != null && Pattern.matches(EMAIL_REGEX, email)
       @            && password != null && password.length() >= MIN_PASSWORD_LENGTH;
-      @   requires (\forall int i; 0 <= i && i < users.size(); users.get(i) != null);
       @   requires (\forall int i; 0 <= i && i < users.size(); !users.get(i).email.equals(email));
       @   requires nextId < Long.MAX_VALUE;
       @   assignable nextId, users.values;
@@ -71,23 +78,19 @@ public class UserService {
     }
 
     /*@ public exceptional_behavior
-      @   requires (\forall int i; 0 <= i && i < users.size(); users.get(i) != null);
       @   requires (\forall int i; 0 <= i && i < users.size(); !users.get(i).email.equals(email));
       @   signals_only EntityNotFoundException;
       @ also public exceptional_behavior
-      @   requires (\forall int i; 0 <= i && i < users.size(); users.get(i) != null);
       @   requires (\exists int i; 0 <= i && i < users.size(); users.get(i).email.equals(email));
       @   old UserEntity target = findByEmailOrNull(email);
       @   requires !target.active;
       @   signals_only UnauthorizedAccessException;
       @ also public exceptional_behavior
-      @   requires (\forall int i; 0 <= i && i < users.size(); users.get(i) != null);
       @   requires (\exists int i; 0 <= i && i < users.size(); users.get(i).email.equals(email));
       @   old UserEntity target = findByEmailOrNull(email);
       @   requires target.active && !target.passwordHash.equals(hash(password));
       @   signals_only PasswordInvalidException;
       @ also public normal_behavior
-      @   requires (\forall int i; 0 <= i && i < users.size(); users.get(i) != null);
       @   requires (\exists int i; 0 <= i && i < users.size(); users.get(i).email.equals(email));
       @   old UserEntity target = findByEmailOrNull(email);
       @   requires target.active && target.passwordHash.equals(hash(password));
@@ -103,13 +106,11 @@ public class UserService {
     }
 
     /*@ public normal_behavior
-      @   requires (\forall int i; 0 <= i && i < users.size(); users.get(i) != null);
       @   requires (\exists int i; 0 <= i && i < users.size(); users.get(i).id == id);
       @   ensures users.contains(\result) && \result.id == id;
       @   ensures (\exists int i; 0 <= i && i < users.size(); users.get(i) == \result
       @               && (\forall int k; 0 <= k && k < i; users.get(k).id != id));
       @ also public exceptional_behavior
-      @   requires (\forall int i; 0 <= i && i < users.size(); users.get(i) != null);
       @   requires (\forall int i; 0 <= i && i < users.size(); users.get(i).id != id);
       @   signals_only EntityNotFoundException;
       @*/
@@ -120,11 +121,9 @@ public class UserService {
     }
 
     /*@ public normal_behavior
-      @   requires (\forall int i; 0 <= i && i < users.size(); users.get(i) != null);
       @   requires (\exists int i; 0 <= i && i < users.size(); users.get(i).email.equals(email));
       @   ensures users.contains(\result) && \result.email.equals(email);
       @ also public exceptional_behavior
-      @   requires (\forall int i; 0 <= i && i < users.size(); users.get(i) != null);
       @   requires (\forall int i; 0 <= i && i < users.size(); !users.get(i).email.equals(email));
       @   signals_only EntityNotFoundException;
       @*/
@@ -139,7 +138,6 @@ public class UserService {
     /** Busca por nome ou e-mail (todas as palavras da busca precisam aparecer). */
     /*@ public normal_behavior
       @   requires users.size() >= 0;
-      @   requires (\forall int i; 0 <= i && i < users.size(); users.get(i) != null);
       @   requires searchQuery == null || Search.isBlank(searchQuery);
       @   assignable \nothing;
       @   ensures \fresh(\result);
@@ -147,7 +145,6 @@ public class UserService {
       @   ensures (\forall int i; 0 <= i && i < users.size(); \result.get(i) == users.get(i));
       @ also public behavior
       @   requires users.size() >= 0;
-      @   requires (\forall int i; 0 <= i && i < users.size(); users.get(i) != null);
       @   requires searchQuery != null && !Search.isBlank(searchQuery);
       @   assignable \nothing;
       @   ensures \fresh(\result);
@@ -179,7 +176,6 @@ public class UserService {
 
     /*@ public normal_behavior
       @   requires users.size() >= 0;
-      @   requires (\forall int i; 0 <= i && i < users.size(); users.get(i) != null);
       @   assignable \nothing;
       @   ensures \fresh(\result);
       @   ensures \result.size() <= users.size();
@@ -221,14 +217,12 @@ public class UserService {
       @ also public exceptional_behavior
       @   requires newPassword != null && newPassword.equals(confirmPassword)
       @            && newPassword.length() >= MIN_PASSWORD_LENGTH;
-      @   requires (\forall int i; 0 <= i && i < users.size(); users.get(i) != null);
       @   requires (\forall int i; 0 <= i && i < users.size(); users.get(i).id != id);
       @   assignable \nothing;
       @   signals_only EntityNotFoundException;
       @ also public exceptional_behavior
       @   requires newPassword != null && newPassword.equals(confirmPassword)
       @            && newPassword.length() >= MIN_PASSWORD_LENGTH;
-      @   requires (\forall int i; 0 <= i && i < users.size(); users.get(i) != null);
       @   requires (\exists int i; 0 <= i && i < users.size(); users.get(i).id == id);
       @   old UserEntity target = findById(id);
       @   requires !target.passwordHash.equals(hash(currentPassword));
@@ -237,7 +231,6 @@ public class UserService {
       @ also public normal_behavior
       @   requires newPassword != null && newPassword.equals(confirmPassword)
       @            && newPassword.length() >= MIN_PASSWORD_LENGTH;
-      @   requires (\forall int i; 0 <= i && i < users.size(); users.get(i) != null);
       @   requires (\exists int i; 0 <= i && i < users.size(); users.get(i).id == id);
       @   old UserEntity target = findById(id);
       @   requires target.passwordHash.equals(hash(currentPassword));
@@ -256,19 +249,16 @@ public class UserService {
     }
 
     /*@ public exceptional_behavior
-      @   requires (\forall int i; 0 <= i && i < users.size(); users.get(i) != null);
       @   requires (\forall int i; 0 <= i && i < users.size(); users.get(i).id != id);
       @   assignable \nothing;
       @   signals_only EntityNotFoundException;
       @ also public exceptional_behavior
-      @   requires (\forall int i; 0 <= i && i < users.size(); users.get(i) != null);
       @   requires (\exists int i; 0 <= i && i < users.size(); users.get(i).id == id);
       @   old UserEntity target = findById(id);
       @   requires !target.active;
       @   assignable \nothing;
-      @   signals_only EntityNotFoundException;
+      @   signals_only OperationErrorException;
       @ also public normal_behavior
-      @   requires (\forall int i; 0 <= i && i < users.size(); users.get(i) != null);
       @   requires (\exists int i; 0 <= i && i < users.size(); users.get(i).id == id);
       @   old UserEntity target = findById(id);
       @   requires target.active;
@@ -278,25 +268,22 @@ public class UserService {
     public void disableUser(long id) {
         UserEntity user = findById(id);
         if (!user.isActive()) {
-            throw new EntityNotFoundException("O usuário já está desativado.");
+            throw new OperationErrorException("O usuário já está desativado.");
         }
         user.setActive(false);
     }
 
     /*@ public exceptional_behavior
-      @   requires (\forall int i; 0 <= i && i < users.size(); users.get(i) != null);
       @   requires (\forall int i; 0 <= i && i < users.size(); users.get(i).id != id);
       @   assignable \nothing;
       @   signals_only EntityNotFoundException;
       @ also public exceptional_behavior
-      @   requires (\forall int i; 0 <= i && i < users.size(); users.get(i) != null);
       @   requires (\exists int i; 0 <= i && i < users.size(); users.get(i).id == id);
       @   old UserEntity target = findById(id);
       @   requires target.active;
       @   assignable \nothing;
-      @   signals_only EntityNotFoundException;
+      @   signals_only OperationErrorException;
       @ also public normal_behavior
-      @   requires (\forall int i; 0 <= i && i < users.size(); users.get(i) != null);
       @   requires (\exists int i; 0 <= i && i < users.size(); users.get(i).id == id);
       @   old UserEntity target = findById(id);
       @   requires !target.active;
@@ -306,18 +293,16 @@ public class UserService {
     public void activateUser(long id) {
         UserEntity user = findById(id);
         if (user.isActive()) {
-            throw new EntityNotFoundException("O usuário já está ativo.");
+            throw new OperationErrorException("O usuário já está ativo.");
         }
         user.setActive(true);
     }
 
     /*@ public exceptional_behavior
-      @   requires (\forall int i; 0 <= i && i < users.size(); users.get(i) != null);
       @   requires (\forall int i; 0 <= i && i < users.size(); !users.get(i).email.equals(email));
       @   assignable \nothing;
       @   signals_only EntityNotFoundException;
       @ also public normal_behavior
-      @   requires (\forall int i; 0 <= i && i < users.size(); users.get(i) != null);
       @   requires (\exists int i; 0 <= i && i < users.size(); users.get(i).email.equals(email));
       @   old UserEntity target = findByEmail(email);
       @   assignable target.role;
@@ -356,7 +341,7 @@ public class UserService {
       @   ensures \result != null ==> (\exists int i; 0 <= i && i < users.size(); users.get(i) == \result
       @                                 && (\forall int k; 0 <= k && k < i; !users.get(k).email.equals(email)));
       @*/
-    private /*@ spec_public spec_pure nullable @*/ UserEntity findByEmailOrNull(String email) {
+    private /*@ spec_public spec_pure helper nullable @*/ UserEntity findByEmailOrNull(String email) {
         //@ maintaining 0 <= i;
         //@ maintaining (\forall int k; 0 <= k && k < i; !users.get(k).email.equals(email));
         //@ decreasing users.size() - i;
@@ -376,7 +361,7 @@ public class UserService {
       @   ensures \result != null ==> (\exists int i; 0 <= i && i < users.size(); users.get(i) == \result
       @                                 && (\forall int k; 0 <= k && k < i; users.get(k).id != id));
       @*/
-    private /*@ pure nullable @*/ UserEntity findByIdOrNull(long id) {
+    private /*@ pure helper nullable @*/ UserEntity findByIdOrNull(long id) {
         //@ maintaining 0 <= i;
         //@ maintaining (\forall int k; 0 <= k && k < i; users.get(k).id != id);
         //@ decreasing users.size() - i;

@@ -12,6 +12,7 @@ public class UserEntity implements Identifiable {
     //@ public initially active;
 
     /*@ public normal_behavior
+      @   requires id >= 1;
       @   ensures this.id == id && this.name == name && this.email == email;
       @   ensures this.passwordHash == passwordHash && this.role == role;
       @   ensures this.active;

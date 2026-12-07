@@ -17,6 +17,14 @@ public class RequestService {
     private final /*@ spec_public @*/ ItemService itemService;
     private final /*@ spec_public @*/ OperationService operationService;
 
+    // A lista só cresce (não há remoção), então os ids são sequenciais: a i-ésima solicitação tem id i + 1.
+    //@ public invariant nextId == requests.size() + 1;
+    // Segue da linha de cima, mas o ESC não sabe que size() >= 0; os construtores das entidades exigem id >= 1.
+    //@ public invariant nextId >= 1;
+    //@ public invariant (\forall int i; 0 <= i && i < requests.size(); requests.values[i] != null && requests.values[i].id == i + 1);
+    //@ public initially nextId == 1 && requests.size() == 0;
+    //@ public constraint nextId >= \old(nextId) && requests.size() >= \old(requests.size());
+
     /*@ public normal_behavior
       @   ensures this.itemService == itemService && this.operationService == operationService;
       @*/
@@ -32,13 +40,11 @@ public class RequestService {
       @   signals_only OperationErrorException;
       @ also public exceptional_behavior
       @   requires quantity > 0 && description != null && !Search.isBlank(description);
-      @   requires (\forall int i; 0 <= i && i < itemService.items.size(); itemService.items.get(i) != null);
       @   requires (\forall int i; 0 <= i && i < itemService.items.size(); itemService.items.get(i).id != itemId);
       @   assignable \nothing;
       @   signals_only EntityNotFoundException;
       @ also public normal_behavior
       @   requires quantity > 0 && description != null && !Search.isBlank(description);
-      @   requires (\forall int i; 0 <= i && i < itemService.items.size(); itemService.items.get(i) != null);
       @   requires (\exists int i; 0 <= i && i < itemService.items.size(); itemService.items.get(i).id == itemId);
       @   requires nextId < Long.MAX_VALUE;
       @   old ItemEntity item = itemService.findById(itemId);
@@ -63,42 +69,38 @@ public class RequestService {
     }
 
 
-    /*@ private normal_behavior
+    /*@ normal_behavior
     @   requires user.isAdmin();
     @   assignable \nothing;
-    @ also private exceptional_behavior
+    @ also exceptional_behavior
     @   requires !user.isAdmin();
     @   assignable \nothing;
     @   signals_only UnauthorizedAccessException;
     @*/
-    private static void requireAdmin(UserEntity user) {
+    static void requireAdmin(UserEntity user) {
         if (!user.isAdmin()) {
-            throw new UnauthorizedAccessException("A decisão exige um administrador.");
+            throw new UnauthorizedAccessException("A operação exige um administrador.");
         }
     }
 
 
     /*@ public exceptional_behavior
-    @   requires (\forall int i; 0 <= i && i < requests.size(); requests.get(i) != null);
     @   requires (\forall int i; 0 <= i && i < requests.size(); requests.get(i).id != id);
     @   assignable \nothing;
     @   signals_only EntityNotFoundException;
     @ also public exceptional_behavior
-    @   requires (\forall int i; 0 <= i && i < requests.size(); requests.get(i) != null);
     @   requires (\exists int i; 0 <= i && i < requests.size(); requests.get(i).id == id);
     @   old RequestEntity target = findByIdOrNull(id);
     @   requires !admin.isAdmin();
     @   assignable \nothing;
     @   signals_only UnauthorizedAccessException;
     @ also public exceptional_behavior
-    @   requires (\forall int i; 0 <= i && i < requests.size(); requests.get(i) != null);
     @   requires (\exists int i; 0 <= i && i < requests.size(); requests.get(i).id == id);
     @   old RequestEntity target = findByIdOrNull(id);
     @   requires admin.isAdmin() && target.status != RequestStatusEnum.PENDENTE;
     @   assignable \nothing;
     @   signals_only almoxarifado.exception.ModifyStatusException;
     @ also public exceptional_behavior
-    @   requires (\forall int i; 0 <= i && i < requests.size(); requests.get(i) != null);
     @   requires (\exists int i; 0 <= i && i < requests.size(); requests.get(i).id == id);
     @   old RequestEntity target = findByIdOrNull(id);
     @   requires admin.isAdmin() && target.status == RequestStatusEnum.PENDENTE;
@@ -107,7 +109,6 @@ public class RequestService {
     @   assignable \nothing;
     @   signals_only almoxarifado.exception.ItemNotActiveException;
     @ also public exceptional_behavior
-    @   requires (\forall int i; 0 <= i && i < requests.size(); requests.get(i) != null);
     @   requires (\exists int i; 0 <= i && i < requests.size(); requests.get(i).id == id);
     @   old RequestEntity target = findByIdOrNull(id);
     @   requires admin.isAdmin() && target.status == RequestStatusEnum.PENDENTE;
@@ -115,23 +116,15 @@ public class RequestService {
     @   requires stock.available && target.quantity > stock.quantity;
     @   assignable \nothing;
     @   signals_only almoxarifado.exception.NotAvailableQuantityException;
-    @ also public exceptional_behavior
-    @   requires (\forall int i; 0 <= i && i < requests.size(); requests.get(i) != null);
-    @   requires (\exists int i; 0 <= i && i < requests.size(); requests.get(i).id == id);
-    @   old RequestEntity target = findByIdOrNull(id);
-    @   requires admin.isAdmin() && target.status == RequestStatusEnum.PENDENTE;
-    @   old ItemEntity stock = target.item;
-    @   requires stock.available && target.quantity <= stock.quantity && target.quantity <= 0;
-    @   assignable \nothing;
-    @   signals_only OperationErrorException;
     @ also public normal_behavior
-    @   requires (\forall int i; 0 <= i && i < requests.size(); requests.get(i) != null);
     @   requires (\exists int i; 0 <= i && i < requests.size(); requests.get(i).id == id);
     @   old RequestEntity target = findByIdOrNull(id);
     @   requires admin.isAdmin() && target.status == RequestStatusEnum.PENDENTE;
     @   old ItemEntity stock = target.item;
-    @   requires stock.available && 0 < target.quantity && target.quantity <= stock.quantity;
+    @   requires stock.available && target.quantity <= stock.quantity;
     @   requires operationService.recordService.nextId < Long.MAX_VALUE;
+    @   requires \invariant_for(operationService.recordService);
+    @   requires (Object) requests != operationService.recordService.records;
     @   assignable stock.quantity, stock.available, stock.lastRecord,
     @              operationService.recordService.nextId, operationService.recordService.records.values,
     @              target.status, target.adminComment, target.updatedAt, target.decidedBy;
@@ -161,26 +154,22 @@ public class RequestService {
 
 
     /*@ public exceptional_behavior
-      @   requires (\forall int i; 0 <= i && i < requests.size(); requests.get(i) != null);
       @   requires (\forall int i; 0 <= i && i < requests.size(); requests.get(i).id != id);
       @   assignable \nothing;
       @   signals_only EntityNotFoundException;
       @ also public exceptional_behavior
-      @   requires (\forall int i; 0 <= i && i < requests.size(); requests.get(i) != null);
       @   requires (\exists int i; 0 <= i && i < requests.size(); requests.get(i).id == id);
       @   old RequestEntity target = findByIdOrNull(id);
       @   requires !admin.isAdmin();
       @   assignable \nothing;
       @   signals_only UnauthorizedAccessException;
       @ also public exceptional_behavior
-      @   requires (\forall int i; 0 <= i && i < requests.size(); requests.get(i) != null);
       @   requires (\exists int i; 0 <= i && i < requests.size(); requests.get(i).id == id);
       @   old RequestEntity target = findByIdOrNull(id);
       @   requires admin.isAdmin() && target.status != RequestStatusEnum.PENDENTE;
       @   assignable \nothing;
       @   signals_only almoxarifado.exception.ModifyStatusException;
       @ also public normal_behavior
-      @   requires (\forall int i; 0 <= i && i < requests.size(); requests.get(i) != null);
       @   requires (\exists int i; 0 <= i && i < requests.size(); requests.get(i).id == id);
       @   old RequestEntity target = findByIdOrNull(id);
       @   requires admin.isAdmin() && target.status == RequestStatusEnum.PENDENTE;
@@ -196,26 +185,22 @@ public class RequestService {
     }
 
     /*@ public exceptional_behavior
-      @   requires (\forall int i; 0 <= i && i < requests.size(); requests.get(i) != null);
       @   requires (\forall int i; 0 <= i && i < requests.size(); requests.get(i).id != id);
       @   assignable \nothing;
       @   signals_only EntityNotFoundException;
       @ also public exceptional_behavior
-      @   requires (\forall int i; 0 <= i && i < requests.size(); requests.get(i) != null);
       @   requires (\exists int i; 0 <= i && i < requests.size(); requests.get(i).id == id);
       @   old RequestEntity target = findByIdOrNull(id);
       @   requires !canView(user, target);
       @   assignable \nothing;
       @   signals_only UnauthorizedAccessException;
       @ also public exceptional_behavior
-      @   requires (\forall int i; 0 <= i && i < requests.size(); requests.get(i) != null);
       @   requires (\exists int i; 0 <= i && i < requests.size(); requests.get(i).id == id);
       @   old RequestEntity target = findByIdOrNull(id);
       @   requires canView(user, target) && target.status != RequestStatusEnum.PENDENTE;
       @   assignable \nothing;
       @   signals_only almoxarifado.exception.ModifyStatusException;
       @ also public normal_behavior
-      @   requires (\forall int i; 0 <= i && i < requests.size(); requests.get(i) != null);
       @   requires (\exists int i; 0 <= i && i < requests.size(); requests.get(i).id == id);
       @   old RequestEntity target = findByIdOrNull(id);
       @   requires canView(user, target) && target.status == RequestStatusEnum.PENDENTE;
@@ -232,7 +217,6 @@ public class RequestService {
     /** Administrador vê todas; usuário comum vê apenas as suas. */
     /*@ public normal_behavior
       @   requires requests.size() >= 0;
-      @   requires (\forall int i; 0 <= i && i < requests.size(); requests.get(i) != null);
       @   assignable \nothing;
       @   ensures \fresh(\result);
       @   ensures \result.size() <= requests.size();
@@ -264,7 +248,6 @@ public class RequestService {
 
     /*@ public normal_behavior
       @   requires requests.size() >= 0;
-      @   requires (\forall int i; 0 <= i && i < requests.size(); requests.get(i) != null);
       @   assignable \nothing;
       @   ensures \fresh(\result);
       @   ensures \result.size() <= requests.size();
@@ -300,7 +283,6 @@ public class RequestService {
 
     /*@ public normal_behavior
       @   requires requests.size() >= 0;
-      @   requires (\forall int i; 0 <= i && i < requests.size(); requests.get(i) != null);
       @   assignable \nothing;
       @   ensures \fresh(\result);
       @   ensures \result.size() <= requests.size();
@@ -335,17 +317,14 @@ public class RequestService {
     }
 
     /*@ public exceptional_behavior
-      @   requires (\forall int i; 0 <= i && i < requests.size(); requests.get(i) != null);
       @   requires (\forall int i; 0 <= i && i < requests.size(); requests.get(i).id != id);
       @   signals_only EntityNotFoundException;
       @ also public exceptional_behavior
-      @   requires (\forall int i; 0 <= i && i < requests.size(); requests.get(i) != null);
       @   requires (\exists int i; 0 <= i && i < requests.size(); requests.get(i).id == id);
       @   old RequestEntity target = findByIdOrNull(id);
       @   requires !canView(viewer, target);
       @   signals_only UnauthorizedAccessException;
       @ also public normal_behavior
-      @   requires (\forall int i; 0 <= i && i < requests.size(); requests.get(i) != null);
       @   requires (\exists int i; 0 <= i && i < requests.size(); requests.get(i).id == id);
       @   old RequestEntity target = findByIdOrNull(id);
       @   requires canView(viewer, target);
@@ -361,11 +340,13 @@ public class RequestService {
     // inconsistencies"), então o contrato fica nos limites e nos casos extremos.
     /*@ public normal_behavior
       @   requires requests.size() >= 0;
-      @   requires (\forall int i; 0 <= i && i < requests.size(); requests.get(i) != null);
       @   ensures 0 <= \result && \result <= requests.size();
       @   ensures (\forall int i; 0 <= i && i < requests.size(); requests.get(i).status != status) ==> \result == 0;
       @   ensures (\forall int i; 0 <= i && i < requests.size(); requests.get(i).status == status)
       @           ==> \result == requests.size();
+      @   ensures (\exists int i; 0 <= i && i < requests.size(); requests.get(i).status == status) ==> \result > 0;
+      @   ensures (\exists int i; 0 <= i && i < requests.size(); requests.get(i).status != status)
+      @           ==> \result < requests.size();
       @*/
     public /*@ pure @*/ int countByStatus(RequestStatusEnum status) {
         int total = 0;
@@ -373,6 +354,8 @@ public class RequestService {
         //@ maintaining 0 <= total && total <= i;
         //@ maintaining (\forall int k; 0 <= k && k < i; requests.get(k).status != status) ==> total == 0;
         //@ maintaining (\forall int k; 0 <= k && k < i; requests.get(k).status == status) ==> total == i;
+        //@ maintaining (\exists int k; 0 <= k && k < i; requests.get(k).status == status) ==> total > 0;
+        //@ maintaining (\exists int k; 0 <= k && k < i; requests.get(k).status != status) ==> total < i;
         //@ decreasing requests.size() - i;
         for (int i = 0; i < requests.size(); i++) {
             RequestEntity request = requests.get(i);
@@ -380,6 +363,7 @@ public class RequestService {
                 total++;
             }
         }
+        //@ assert 0 <= total && total <= requests.size();
         return total;
     }
 
@@ -397,7 +381,7 @@ public class RequestService {
       @   ensures \result != null ==> (\exists int i; 0 <= i && i < requests.size(); requests.get(i) == \result
       @                                 && (\forall int k; 0 <= k && k < i; requests.get(k).id != id));
       @*/
-    private /*@ spec_public spec_pure nullable @*/ RequestEntity findByIdOrNull(long id) {
+    private /*@ spec_public spec_pure helper nullable @*/ RequestEntity findByIdOrNull(long id) {
         //@ maintaining 0 <= i;
         //@ maintaining (\forall int k; 0 <= k && k < i; requests.get(k).id != id);
         //@ decreasing requests.size() - i;

@@ -16,9 +16,16 @@ public class ItemService {
     private final /*@ spec_public @*/ List<ItemEntity> items = new ArrayList<>();
     private /*@ spec_public @*/ long nextId = 1;
 
+    // A lista só cresce (a exclusão é lógica), então os ids são sequenciais: o i-ésimo item tem id i + 1.
+    //@ public invariant nextId == items.size() + 1;
+    // Segue da linha de cima, mas o ESC não sabe que size() >= 0; os construtores das entidades exigem id >= 1.
+    //@ public invariant nextId >= 1;
+    //@ public invariant (\forall int i; 0 <= i && i < items.size(); items.values[i] != null && items.values[i].id == i + 1);
+    //@ public initially nextId == 1 && items.size() == 0;
+    //@ public constraint nextId >= \old(nextId) && items.size() >= \old(items.size());
+
     /*@ public normal_behavior
       @   requires items.size() >= 0;
-      @   requires (\forall int i; 0 <= i && i < items.size(); items.get(i) != null);
       @   requires searchQuery == null || Search.isBlank(searchQuery);
       @   assignable \nothing;
       @   ensures \fresh(\result);
@@ -26,7 +33,6 @@ public class ItemService {
       @   ensures (\forall int i; 0 <= i && i < items.size(); \result.get(i) == items.get(i));
       @ also public behavior
       @   requires items.size() >= 0;
-      @   requires (\forall int i; 0 <= i && i < items.size(); items.get(i) != null);
       @   requires searchQuery != null && !Search.isBlank(searchQuery);
       @   assignable \nothing;
       @   ensures \fresh(\result);
@@ -55,13 +61,11 @@ public class ItemService {
     }
 
     /*@ public normal_behavior
-      @   requires (\forall int i; 0 <= i && i < items.size(); items.get(i) != null);
       @   requires (\exists int i; 0 <= i && i < items.size(); items.get(i).id == id);
       @   ensures items.contains(\result) && \result.id == id;
       @   ensures (\exists int i; 0 <= i && i < items.size(); items.get(i) == \result
       @               && (\forall int k; 0 <= k && k < i; items.get(k).id != id));
       @ also public exceptional_behavior
-      @   requires (\forall int i; 0 <= i && i < items.size(); items.get(i) != null);
       @   requires (\forall int i; 0 <= i && i < items.size(); items.get(i).id != id);
       @   signals_only EntityNotFoundException;
       @*/
@@ -72,11 +76,9 @@ public class ItemService {
     }
 
     /*@ public normal_behavior
-      @   requires (\forall int i; 0 <= i && i < items.size(); items.get(i) != null);
       @   requires (\exists int i; 0 <= i && i < items.size(); items.get(i).name.equals(name));
       @   ensures items.contains(\result) && \result.name.equals(name);
       @ also public exceptional_behavior
-      @   requires (\forall int i; 0 <= i && i < items.size(); items.get(i) != null);
       @   requires (\forall int i; 0 <= i && i < items.size(); !items.get(i).name.equals(name));
       @   signals_only EntityNotFoundException;
       @*/
@@ -89,12 +91,10 @@ public class ItemService {
     }
 
     /*@ public normal_behavior
-      @   requires (\forall int i; 0 <= i && i < items.size(); items.get(i) != null);
       @   requires (\exists int i; 0 <= i && i < items.size();
       @               items.get(i).hasAssetCode && items.get(i).assetCode == assetCode);
       @   ensures items.contains(\result) && \result.hasAssetCode && \result.assetCode == assetCode;
       @ also public exceptional_behavior
-      @   requires (\forall int i; 0 <= i && i < items.size(); items.get(i) != null);
       @   requires (\forall int i; 0 <= i && i < items.size();
       @               !(items.get(i).hasAssetCode && items.get(i).assetCode == assetCode));
       @   signals_only EntityNotFoundException;
@@ -111,15 +111,16 @@ public class ItemService {
      * Cadastra um item. Se já existir item com o mesmo código patrimonial (ou, sem código, com o mesmo nome),
      * a quantidade é somada ao existente. Mesmo código com nome diferente é rejeitado.
      */
+    // O item achado por código continua 'behavior': requireSameNameForCode compara com equalsIgnoreCase, cuja
+    // especificação no OpenJML só cobre null e a mesma referência.
     /*@ public exceptional_behavior
-      @   requires name == null || type == null || quantity <= 0 || minimumStockLevel < 0
-      @            || (assetCode != null && assetCode.longValue() < 0);
+      @   requires name == null || Search.isBlank(name) || type == null || Search.isBlank(type)
+      @            || quantity <= 0 || minimumStockLevel < 0 || (assetCode != null && assetCode.longValue() < 0);
       @   assignable \nothing;
       @   signals_only OperationErrorException;
-      @ also public behavior
-      @   requires name != null && type != null && quantity > 0 && minimumStockLevel >= 0
-      @            && (assetCode == null || assetCode.longValue() >= 0);
-      @   requires (\forall int i; 0 <= i && i < items.size(); items.get(i) != null);
+      @ also public normal_behavior
+      @   requires name != null && !Search.isBlank(name) && type != null && !Search.isBlank(type)
+      @            && quantity > 0 && minimumStockLevel >= 0 && (assetCode == null || assetCode.longValue() >= 0);
       @   old nullable ItemEntity existing = assetCode != null ? findByCodeOrNull(assetCode.longValue()) : findByNameOrNull(name);
       @   requires existing == null;
       @   requires nextId < Long.MAX_VALUE;
@@ -132,12 +133,22 @@ public class ItemService {
       @   ensures \result.hasAssetCode == (assetCode != null);
       @   ensures assetCode != null ==> \result.assetCode == assetCode.longValue();
       @   ensures \result.available;
-      @   signals_only OperationErrorException;
+      @ also public normal_behavior
+      @   requires name != null && !Search.isBlank(name) && type != null && !Search.isBlank(type)
+      @            && quantity > 0 && minimumStockLevel >= 0 && (assetCode == null || assetCode.longValue() >= 0);
+      @   requires assetCode == null;
+      @   old nullable ItemEntity existing = findByNameOrNull(name);
+      @   requires existing != null;
+      @   requires quantity <= Integer.MAX_VALUE - existing.quantity;
+      @   assignable existing.quantity, existing.available, existing.updatedAt;
+      @   ensures \result == existing;
+      @   ensures existing.quantity == \old(existing.quantity) + quantity;
+      @   ensures existing.available;
       @ also public behavior
-      @   requires name != null && type != null && quantity > 0 && minimumStockLevel >= 0
-      @            && (assetCode == null || assetCode.longValue() >= 0);
-      @   requires (\forall int i; 0 <= i && i < items.size(); items.get(i) != null);
-      @   old nullable ItemEntity existing = assetCode != null ? findByCodeOrNull(assetCode.longValue()) : findByNameOrNull(name);
+      @   requires name != null && !Search.isBlank(name) && type != null && !Search.isBlank(type)
+      @            && quantity > 0 && minimumStockLevel >= 0 && (assetCode == null || assetCode.longValue() >= 0);
+      @   requires assetCode != null;
+      @   old nullable ItemEntity existing = findByCodeOrNull(assetCode.longValue());
       @   requires existing != null;
       @   requires quantity <= Integer.MAX_VALUE - existing.quantity;
       @   assignable existing.quantity, existing.available, existing.updatedAt;
@@ -146,9 +157,8 @@ public class ItemService {
       @   ensures existing.available;
       @   signals_only OperationErrorException;
       @ also public exceptional_behavior
-      @   requires name != null && type != null && quantity > 0 && minimumStockLevel >= 0
-      @            && (assetCode == null || assetCode.longValue() >= 0);
-      @   requires (\forall int i; 0 <= i && i < items.size(); items.get(i) != null);
+      @   requires name != null && !Search.isBlank(name) && type != null && !Search.isBlank(type)
+      @            && quantity > 0 && minimumStockLevel >= 0 && (assetCode == null || assetCode.longValue() >= 0);
       @   old nullable ItemEntity existing = assetCode != null
       @       ? findByCodeOrNull(assetCode.longValue()) : findByNameOrNull(name);
       @   requires existing != null && quantity > Integer.MAX_VALUE - existing.quantity;
@@ -171,15 +181,23 @@ public class ItemService {
 
     /** Item em que o cadastro soma a quantidade (mesmo código, ou mesmo nome sem código); null se for item novo. */
     /*@ public exceptional_behavior
-      @   requires name == null || type == null || quantity <= 0 || minimumStockLevel < 0
-      @            || (assetCode != null && assetCode.longValue() < 0);
+      @   requires name == null || Search.isBlank(name) || type == null || Search.isBlank(type)
+      @            || quantity <= 0 || minimumStockLevel < 0 || (assetCode != null && assetCode.longValue() < 0);
       @   assignable \nothing;
       @   signals_only OperationErrorException;
-      @ also public behavior
-      @   requires name != null && type != null && quantity > 0 && minimumStockLevel >= 0
-      @            && (assetCode == null || assetCode.longValue() >= 0);
-      @   requires (\forall int i; 0 <= i && i < items.size(); items.get(i) != null);
+      @ also public normal_behavior
+      @   requires name != null && !Search.isBlank(name) && type != null && !Search.isBlank(type)
+      @            && quantity > 0 && minimumStockLevel >= 0 && (assetCode == null || assetCode.longValue() >= 0);
       @   old nullable ItemEntity existing = assetCode != null ? findByCodeOrNull(assetCode.longValue()) : findByNameOrNull(name);
+      @   requires existing == null || assetCode == null;
+      @   assignable \nothing;
+      @   ensures \result == existing;
+      @ also public behavior
+      @   requires name != null && !Search.isBlank(name) && type != null && !Search.isBlank(type)
+      @            && quantity > 0 && minimumStockLevel >= 0 && (assetCode == null || assetCode.longValue() >= 0);
+      @   requires assetCode != null;
+      @   old nullable ItemEntity existing = findByCodeOrNull(assetCode.longValue());
+      @   requires existing != null;
       @   assignable \nothing;
       @   ensures \result == existing;
       @   signals_only OperationErrorException;
@@ -214,19 +232,16 @@ public class ItemService {
     }
 
     /*@ public exceptional_behavior
-      @   requires (\forall int i; 0 <= i && i < items.size(); items.get(i) != null);
       @   requires (\forall int i; 0 <= i && i < items.size(); items.get(i).id != id);
       @   assignable \nothing;
       @   signals_only EntityNotFoundException;
       @ also public exceptional_behavior
-      @   requires (\forall int i; 0 <= i && i < items.size(); items.get(i) != null);
       @   requires (\exists int i; 0 <= i && i < items.size(); items.get(i).id == id);
       @   requires (assetCode != null && assetCode.longValue() < 0)
       @            || (hasMinimumStockLevel && minimumStockLevel < 0);
       @   assignable \nothing;
       @   signals_only OperationErrorException;
       @ also public exceptional_behavior
-      @   requires (\forall int i; 0 <= i && i < items.size(); items.get(i) != null);
       @   requires (\exists int i; 0 <= i && i < items.size(); items.get(i).id == id);
       @   requires (assetCode == null || assetCode.longValue() >= 0)
       @            && (!hasMinimumStockLevel || minimumStockLevel >= 0);
@@ -237,7 +252,6 @@ public class ItemService {
       @   assignable \nothing;
       @   signals_only OperationErrorException;
       @ also public normal_behavior
-      @   requires (\forall int i; 0 <= i && i < items.size(); items.get(i) != null);
       @   requires (\exists int i; 0 <= i && i < items.size(); items.get(i).id == id);
       @   requires (assetCode == null || assetCode.longValue() >= 0)
       @            && (!hasMinimumStockLevel || minimumStockLevel >= 0);
@@ -286,33 +300,28 @@ public class ItemService {
     }
 
     /*@ public exceptional_behavior
-      @   requires (\forall int i; 0 <= i && i < items.size(); items.get(i) != null);
       @   requires (\forall int i; 0 <= i && i < items.size(); items.get(i).id != id);
       @   assignable \nothing;
       @   signals_only EntityNotFoundException;
       @ also public exceptional_behavior
-      @   requires (\forall int i; 0 <= i && i < items.size(); items.get(i) != null);
       @   requires (\exists int i; 0 <= i && i < items.size(); items.get(i).id == id);
       @   old ItemEntity target = findById(id);
       @   requires !target.available;
       @   assignable \nothing;
       @   signals_only ItemNotActiveException;
       @ also public exceptional_behavior
-      @   requires (\forall int i; 0 <= i && i < items.size(); items.get(i) != null);
       @   requires (\exists int i; 0 <= i && i < items.size(); items.get(i).id == id);
       @   old ItemEntity target = findById(id);
       @   requires target.available && quantity > target.quantity;
       @   assignable \nothing;
       @   signals_only NotAvailableQuantityException;
       @ also public exceptional_behavior
-      @   requires (\forall int i; 0 <= i && i < items.size(); items.get(i) != null);
       @   requires (\exists int i; 0 <= i && i < items.size(); items.get(i).id == id);
       @   old ItemEntity target = findById(id);
       @   requires target.available && quantity <= target.quantity && quantity <= 0;
       @   assignable \nothing;
       @   signals_only OperationErrorException;
       @ also public normal_behavior
-      @   requires (\forall int i; 0 <= i && i < items.size(); items.get(i) != null);
       @   requires (\exists int i; 0 <= i && i < items.size(); items.get(i).id == id);
       @   old ItemEntity target = findById(id);
       @   requires target.available && 0 < quantity && quantity <= target.quantity;
@@ -333,13 +342,11 @@ public class ItemService {
       @   signals_only OperationErrorException;
       @ also public exceptional_behavior
       @   requires minimumStockLevel >= 0;
-      @   requires (\forall int i; 0 <= i && i < items.size(); items.get(i) != null);
       @   requires (\forall int i; 0 <= i && i < items.size(); items.get(i).id != id);
       @   assignable \nothing;
       @   signals_only EntityNotFoundException;
       @ also public normal_behavior
       @   requires minimumStockLevel >= 0;
-      @   requires (\forall int i; 0 <= i && i < items.size(); items.get(i) != null);
       @   requires (\exists int i; 0 <= i && i < items.size(); items.get(i).id == id);
       @   old ItemEntity target = findById(id);
       @   assignable target.minimumStockLevel;
@@ -367,17 +374,21 @@ public class ItemService {
         return items.size();
     }
 
-    // Não foi utilizado o \sum porque estava estourando o tempo
+    // Sem \sum: com ele a prova estourava o tempo. O contrato fixa o que dá para provar sem o valor exato: a soma não
+    // é negativa, cobre cada item disponível e é zero quando nenhum está disponível.
     /*@ public normal_behavior
       @   requires items.size() >= 0;
-      @   requires (\forall int i; 0 <= i && i < items.size(); items.get(i) != null);
-      @   ensures (long) Integer.MIN_VALUE * items.size() <= \result;
-      @   ensures \result <= (long) Integer.MAX_VALUE * items.size();
+      @   ensures 0 <= \result && \result <= (long) Integer.MAX_VALUE * items.size();
+      @   ensures (\forall int i; 0 <= i && i < items.size();
+      @               items.values[i].available ==> items.values[i].quantity <= \result);
+      @   ensures (\forall int i; 0 <= i && i < items.size(); !items.values[i].available) ==> \result == 0;
       @*/
     public /*@ pure @*/ long sumAvailableItemsQuantity() {
         long total = 0;
         //@ maintaining 0 <= i && i <= items.size();
-        //@ maintaining (long) Integer.MIN_VALUE * i <= total && total <= (long) Integer.MAX_VALUE * i;
+        //@ maintaining 0 <= total && total <= (long) Integer.MAX_VALUE * i;
+        //@ maintaining (\forall int k; 0 <= k && k < i; items.values[k].available ==> items.values[k].quantity <= total);
+        //@ maintaining (\forall int k; 0 <= k && k < i; !items.values[k].available) ==> total == 0;
         //@ decreasing items.size() - i;
         for (int i = 0; i < items.size(); i++) {
             ItemEntity item = items.get(i);
@@ -395,7 +406,7 @@ public class ItemService {
       @   ensures \result != null ==> (\exists int i; 0 <= i && i < items.size(); items.get(i) == \result
       @                                 && (\forall int k; 0 <= k && k < i; !items.get(k).name.equals(name)));
       @*/
-    private /*@ spec_public spec_pure nullable @*/ ItemEntity findByNameOrNull(String name) {
+    private /*@ spec_public spec_pure helper nullable @*/ ItemEntity findByNameOrNull(String name) {
         //@ maintaining 0 <= i;
         //@ maintaining (\forall int k; 0 <= k && k < i; !items.get(k).name.equals(name));
         //@ decreasing items.size() - i;
@@ -416,7 +427,7 @@ public class ItemService {
       @   ensures \result != null ==> (\exists int i; 0 <= i && i < items.size(); items.get(i) == \result
       @                                 && (\forall int k; 0 <= k && k < i; !(items.get(k).hasAssetCode && items.get(k).assetCode == assetCode)));
       @*/
-    private /*@ spec_public spec_pure nullable @*/ ItemEntity findByCodeOrNull(long assetCode) {
+    private /*@ spec_public spec_pure helper nullable @*/ ItemEntity findByCodeOrNull(long assetCode) {
         //@ maintaining 0 <= i;
         //@ maintaining (\forall int k; 0 <= k && k < i; !(items.get(k).hasAssetCode && items.get(k).assetCode == assetCode));
         //@ decreasing items.size() - i;
@@ -436,7 +447,7 @@ public class ItemService {
       @   ensures \result != null ==> (\exists int i; 0 <= i && i < items.size(); items.get(i) == \result
       @                                 && (\forall int k; 0 <= k && k < i; items.get(k).id != id));
       @*/
-    private /*@ pure nullable @*/ ItemEntity findByIdOrNull(long id) {
+    private /*@ pure helper nullable @*/ ItemEntity findByIdOrNull(long id) {
         //@ maintaining 0 <= i;
         //@ maintaining (\forall int k; 0 <= k && k < i; items.get(k).id != id);
         //@ decreasing items.size() - i;
@@ -480,11 +491,15 @@ public class ItemService {
     }
 
     // Os throws de findForRegister ficam em métodos separados: lançados direto, o ESC esquece o conteúdo de items.
-    /*@ private behavior
+    /*@ private exceptional_behavior
+      @   requires name == null || Search.isBlank(name) || type == null || Search.isBlank(type)
+      @            || quantity <= 0 || minimumStockLevel < 0 || (assetCode != null && assetCode.longValue() < 0);
       @   assignable \nothing;
-      @   ensures name != null && type != null && quantity > 0 && minimumStockLevel >= 0
-      @           && (assetCode == null || assetCode.longValue() >= 0);
       @   signals_only OperationErrorException;
+      @ also private normal_behavior
+      @   requires name != null && !Search.isBlank(name) && type != null && !Search.isBlank(type)
+      @            && quantity > 0 && minimumStockLevel >= 0 && (assetCode == null || assetCode.longValue() >= 0);
+      @   assignable \nothing;
       @*/
     private static void validateNewItem(/*@ nullable @*/ String name, int quantity, int minimumStockLevel,
                                         /*@ nullable @*/ String type, /*@ nullable @*/ Long assetCode) {
@@ -499,7 +514,11 @@ public class ItemService {
         }
     }
 
-    /*@ private behavior
+    /*@ private normal_behavior
+      @   requires assetCode == null;
+      @   assignable \nothing;
+      @ also private behavior
+      @   requires assetCode != null;
       @   assignable \nothing;
       @   signals_only OperationErrorException;
       @*/

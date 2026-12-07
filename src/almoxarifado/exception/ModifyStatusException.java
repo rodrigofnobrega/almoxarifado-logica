@@ -7,6 +7,7 @@ public class ModifyStatusException extends RuntimeException {
     }
 
     //@ public normal_behavior
+    //-RAC@ ensures standardThrowable(message);
     public /*@ pure @*/ ModifyStatusException(String message) {
         super(message);
     }

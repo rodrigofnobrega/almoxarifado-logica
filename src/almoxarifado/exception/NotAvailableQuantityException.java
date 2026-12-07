@@ -8,6 +8,7 @@ public class NotAvailableQuantityException extends RuntimeException {
     }
 
     //@ public normal_behavior
+    //-RAC@ ensures standardThrowable(message);
     public /*@ pure @*/ NotAvailableQuantityException(String message) {
         super(message);
     }

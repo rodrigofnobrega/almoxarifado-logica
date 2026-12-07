@@ -8,6 +8,7 @@ public class PasswordInvalidException extends RuntimeException {
     }
 
     //@ public normal_behavior
+    //-RAC@ ensures standardThrowable(message);
     public /*@ pure @*/ PasswordInvalidException(String message) {
         super(message);
     }

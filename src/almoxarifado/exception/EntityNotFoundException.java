@@ -8,6 +8,7 @@ public class EntityNotFoundException extends RuntimeException {
     }
 
     //@ public normal_behavior
+    //-RAC@ ensures standardThrowable(message);
     public /*@ pure @*/ EntityNotFoundException(String message) {
         super(message);
     }
