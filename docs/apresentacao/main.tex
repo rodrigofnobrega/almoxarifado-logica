@@ -67,46 +67,113 @@ Administrador aceita & Aceito & \textbf{16} & Entrada e consumo de 4\\
 
 \section{Contratos}
 \begin{frame}[fragile]{Quatro entidades compartilham um contrato}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.47\textwidth}
 \begin{tbox}{Identifiable.java}
+\scriptsize
 \begin{verbatim}
 public interface Identifiable {
-    //@ public model instance long identifier;
-    //@ public normal_behavior
-    //@     ensures \result == identifier;
-    /*@ pure @*/ long getId();
+  //@ public model instance long identifier;
+  //@ public instance invariant
+  //@     identifier >= 1;
+
+  //@ public normal_behavior
+  //@     ensures \result == identifier;
+  /*@ pure @*/ long getId();
 }
 \end{verbatim}
-\end{tbox}
+\end{tbox}\par\strut
+\end{column}
+\begin{column}{.51\textwidth}
+\begin{tbox}{RecordEntity.java — implementação}
+\scriptsize
+\begin{verbatim}
+public class RecordEntity implements Identifiable {
+  private final /*@ spec_public @*/ long id;
+      //@ in identifier;
+  //@ public represents identifier = id;
+  ...
+  public /*@ pure @*/ long getId() { return id; }
+}
+\end{verbatim}
+\end{tbox}\par\strut
+\end{column}
+\end{columns}
 \small Usuário, item, solicitação e registro ligam o identificador abstrato ao próprio campo \texttt{id} com \texttt{represents identifier = id}. Quem chama \texttt{getId()} pode usar a mesma garantia para as quatro classes.
 \note{Rodrigo. Abrir Identifiable e RecordEntity. Mostrar a pós-condição herdada, a representação concreta e o corpo do getter.}
 \end{frame}
 
 \begin{frame}[fragile]{Saldo e disponibilidade andam juntos}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.53\textwidth}
 \begin{tbox}{Invariantes de ItemEntity}
+\scriptsize
 \begin{verbatim}
 //@ public invariant quantity >= 0;
 //@ public invariant minimumStockLevel >= 0;
 //@ public invariant available <==> (quantity > 0);
 \end{verbatim}
-\end{tbox}
+\end{tbox}\par\strut
+\end{column}
+\begin{column}{.45\textwidth}
+\begin{tbox}{Código que mantém a regra}
+\scriptsize
+\begin{verbatim}
+public void setQuantity(int quantity) {
+    this.quantity = quantity;
+    this.available = quantity > 0;
+}
+
+public void decreaseQuantity(int amount) {
+    ...
+    quantity = quantity - amount;
+    if (quantity == 0) {
+        available = false;
+    }
+}
+\end{verbatim}
+\end{tbox}\par\strut
+\end{column}
+\end{columns}
 \small O construtor estabelece a regra. Ao receber zero, \texttt{setQuantity} escreve tanto o saldo quanto a disponibilidade. O \texttt{assignable} do setter permite essas duas escritas.
 \par\medskip\small Com uma unidade em estoque, consumir a última deixa o saldo em zero e o item indisponível.
 \note{Rodrigo, 65 s. Mostrar a relação entre dois campos em todos os estados observáveis e como o construtor estabelece o invariante.}
 \end{frame}
 
 \begin{frame}[fragile]{Quando a reposição deve falhar?}
-\begin{tbox}{ItemEntity.increaseQuantity — trechos dos dois casos}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.5\textwidth}
+\begin{tbox}{increaseQuantity — trechos dos dois casos}
+\scriptsize
 \begin{verbatim}
 requires amount > 0;
 requires amount <= Integer.MAX_VALUE - quantity;
 ensures quantity == \old(quantity) + amount;
 
 also public exceptional_behavior
-  requires amount <= 0 || amount > Integer.MAX_VALUE - quantity;
+  requires amount <= 0
+        || amount > Integer.MAX_VALUE - quantity;
   assignable \nothing;
   signals_only OperationErrorException;
 \end{verbatim}
-\end{tbox}
+\end{tbox}\par\strut
+\end{column}
+\begin{column}{.48\textwidth}
+\begin{tbox}{Código}
+\scriptsize
+\begin{verbatim}
+public void increaseQuantity(int amount) {
+  if (amount <= 0
+      || amount > Integer.MAX_VALUE - quantity) {
+    throw new OperationErrorException();
+  }
+  quantity = quantity + amount;
+  available = true;
+}
+\end{verbatim}
+\end{tbox}\par\strut
+\end{column}
+\end{columns}
 \small Com saldo máximo menos um, cabe mais uma unidade. A próxima tentativa deve preservar o saldo e o histórico.
 \note{Rodrigo, 65 s. Na fronteira do int a soma ainda pode ser válida. A ordem do teste preserva saldo e histórico se houver estouro.}
 \end{frame}
@@ -130,12 +197,21 @@ O contrato usa o saldo anterior, \texttt{\detokenize{\old(quantity)}}, para dist
 \end{frame}
 
 \begin{frame}[fragile]{Por que o laço de isBlank funciona?}
-\begin{tbox}{Search.isBlank — propriedade do prefixo}
+\begin{tbox}{Search.isBlank — propriedade do prefixo e o laço que ela descreve}
+\scriptsize
 \begin{verbatim}
-//@ maintaining 0 <= i && i <= text.length();
-//@ maintaining (\forall int k; 0 <= k && k < i;
-//@                             Character.isWhitespace(text.charAt(k)));
-//@ decreasing text.length() - i;
+static /*@ spec_public pure @*/ boolean isBlank(String text) {
+    //@ maintaining 0 <= i && i <= text.length();
+    //@ maintaining (\forall int k; 0 <= k && k < i;
+    //@                             Character.isWhitespace(text.charAt(k)));
+    //@ decreasing text.length() - i;
+    for (int i = 0; i < text.length(); i++) {
+        if (!Character.isWhitespace(text.charAt(i))) {
+            return false;
+        }
+    }
+    return true;
+}
 \end{verbatim}
 \end{tbox}
 \small Ao chegar a \texttt{i}, todos os caracteres anteriores eram espaços. Se encontrar uma letra, o método retorna falso. Se chegar ao fim, o prefixo cobre a string inteira. A string vazia também satisfaz a condição.
@@ -143,26 +219,80 @@ O contrato usa o saldo anterior, \texttt{\detokenize{\old(quantity)}}, para dist
 \end{frame}
 
 \begin{frame}[fragile]{Aprovar é uma operação entre objetos}
-\begin{tbox}{RequestService.accept — trecho do caso normal}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.44\textwidth}
+\begin{tbox}{accept — trecho do caso normal}
+\scriptsize
 \begin{verbatim}
-ensures target.status == RequestStatusEnum.ACEITO
+ensures target.status
+        == RequestStatusEnum.ACEITO
      && target.adminComment == adminComment
      && target.decidedBy == admin;
-ensures stock.quantity == \old(stock.quantity) - target.quantity;
+ensures stock.quantity
+     == \old(stock.quantity)
+        - target.quantity;
 \end{verbatim}
-\end{tbox}
+\end{tbox}\par\strut
+\end{column}
+\begin{column}{.54\textwidth}
+\begin{tbox}{RequestService.accept}
+\scriptsize
+\begin{verbatim}
+RequestEntity request = findById(id, admin);
+requireAdmin(admin);
+request.validateStatus(RequestStatusEnum.ACEITO);
+
+ItemEntity stock = request.getItem();
+boolean lowStockAlert = operationService.consumeItem(
+        request.getUser(), stock,
+        request.getQuantity());
+
+request.update(RequestStatusEnum.ACEITO,
+               adminComment, admin);
+return lowStockAlert;
+\end{verbatim}
+\end{tbox}\par\strut
+\end{column}
+\end{columns}
 \small O administrador decide. O registro identifica quem pediu o material. A aprovação valida permissão e status antes de baixar o saldo. O OpenJML provou o contrato de \texttt{accept} e confirmou que a saída é alcançável.
 \note{Murilo, 60 s. O trecho é do caso normal. A aprovação rejeitada por falta de saldo deve deixar a solicitação pendente.}
 \end{frame}
 
 \begin{frame}[fragile]{Uma decisão final pode ser desfeita?}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.43\textwidth}
 \begin{tbox}{RequestEntity.java}
+\scriptsize
 \begin{verbatim}
-/*@ public constraint \old(status) != RequestStatusEnum.PENDENTE
-  @                   ==> status == \old(status);
+/*@ public constraint
+  @   \old(status)
+  @       != RequestStatusEnum.PENDENTE
+  @   ==> status == \old(status);
   @*/
 \end{verbatim}
-\end{tbox}
+\end{tbox}\par\strut
+\end{column}
+\begin{column}{.55\textwidth}
+\begin{tbox}{setStatus e validateStatus}
+\scriptsize
+\begin{verbatim}
+public void setStatus(RequestStatusEnum status) {
+    if (this.status != status) {
+        validateStatus(status);
+        this.status = status;
+    }
+}
+
+public void validateStatus(RequestStatusEnum status) {
+    ...
+    if (this.status != RequestStatusEnum.PENDENTE) {
+        throw new ModifyStatusException(...);
+    }
+}
+\end{verbatim}
+\end{tbox}\par\strut
+\end{column}
+\end{columns}
 \begin{columns}[T,onlytextwidth]
 \begin{column}{.48\textwidth}
 \textbf{Antes da decisão}\\
@@ -214,7 +344,7 @@ openjml --esc -progress --check-feasibility=exit \
 {\LARGE\bfseries 152}\quad métodos válidos\\[4pt]
 0 inválidos, 0 erros, 0 timeouts.\\
 Pacotes verificados: \texttt{model}, \texttt{service} e \texttt{exception}.
-\end{tbox}
+\end{tbox}\par\strut
 \end{column}
 \begin{column}{.47\textwidth}
 \textbf{6 métodos pulados}\\[3pt]
@@ -236,7 +366,7 @@ Classes que a implementam & 4\\
 Declarações de método\textsuperscript{*} & 152\\
 Laços especificados & 19\\
 \end{tabular}
-\end{tbox}
+\end{tbox}\par\strut
 \end{column}
 \begin{column}{.49\textwidth}
 \begin{tbox}{Cláusulas em \texttt{src/}}
@@ -245,9 +375,10 @@ Laços especificados & 19\\
 \texttt{ensures} & 273\\
 \texttt{invariant} & 19\\
 \texttt{initially} / \texttt{constraint} & 7 / 5\\
-\texttt{assert} / \texttt{helper} / \texttt{represents} & 5 / 7 / 5\\
+\texttt{assert} / \texttt{helper} & 5 / 7\\
+\texttt{represents} & 5\\
 \end{tabular}
-\end{tbox}
+\end{tbox}\par\strut
 \end{column}
 \end{columns}
 \smallskip\footnotesize\textsuperscript{*}Inclui construtores e declarações com modificadores JML. Cada contrato herdado é contado onde foi escrito.
