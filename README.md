@@ -19,6 +19,21 @@ java -cp out almoxarifado.cli.Main      # admin padrão: admin@gmail.com / admin
 java -ea -cp out SelfCheck              # deve imprimir "SelfCheck OK"
 ```
 
+## Regra de cadastro por nome e por código
+
+Cadastrar (`OperationService.toRegister`) um item que já existe faz reposição. A forma de achar o item muda conforme o
+código patrimonial:
+
+- **Sem código:** o nome tem que ser idêntico, inclusive nas maiúsculas. `"lápis"` sem código cria um item novo, separado
+  de `"Lápis"`.
+- **Com código:** o item é achado pelo código, e o nome só precisa coincidir ignorando maiúsculas (`equalsIgnoreCase`).
+  `toRegister("lápis", 5, 3, "unidade", 100L, admin)` soma ao `"Lápis"` de código 100. Um nome diferente com o mesmo código
+  é recusado com `OperationErrorException`.
+
+A diferença foi mantida de propósito: o `SelfCheck` codifica essa regra. Esse caso é o único de `toRegister` que continua
+como `behavior` no contrato, porque a especificação de `equalsIgnoreCase` no OpenJML só cobre `null` e a mesma
+referência. Com ela, o ESC não consegue decidir se a comparação passa.
+
 ## OpenJML
 
 ### Demonstração da entrega
