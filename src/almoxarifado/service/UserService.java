@@ -26,6 +26,7 @@ public class UserService {
     //@ public invariant nextId == users.size() + 1;
     //@ public invariant (\forall int i; 0 <= i && i < users.size(); users.values[i] != null && users.values[i].id == i + 1);
     //@ public initially nextId == 1 && users.size() == 0;
+    //@ public constraint nextId >= \old(nextId) && users.size() >= \old(users.size());
 
     /** Cadastra um usuário comum (já ativo). */
     /*@ public exceptional_behavior
