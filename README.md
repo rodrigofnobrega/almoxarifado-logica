@@ -44,10 +44,30 @@ openjml --esc -progress --check-feasibility=exit -timeout=60 --timeout-method=12
 
 ### Outras execuções
 
+Checagem em tempo de execução (RAC) dos contratos das entidades e das exceções, rodando o `SelfCheck`:
+
+```sh
+rm -rf out-rac
+openjml -rac --rac-missing-model-field-rep=skip-quiet -specspath specs -sourcepath src -d out-rac \
+  $(find src/almoxarifado/model src/almoxarifado/exception -name '*.java')
+javac --release 21 -cp out-rac:$OPENJML/jmlruntime.jar -d out-rac src/almoxarifado/model/Identifiable.java \
+  $(find src/almoxarifado/service src/almoxarifado/cli test -name '*.java')
+$OPENJML/jdk/bin/java -ea -cp out-rac:$OPENJML/jmlruntime.jar SelfCheck
 ```
-openjml -esc -specspath specs $(find src -name '*.java')   # verificação estática
-openjml -rac -d out-rac $(find src -name '*.java') && java -cp out-rac:$OPENJML/jmlruntime.jar almoxarifado.cli.Main
-```
+
+A saída esperada é `SelfCheck OK`. Os invariantes, o `initially` e a `constraint` das entidades são checados durante a
+execução. Se uma mutação tirar o `available = false` de `ItemEntity.decreaseQuantity`, a execução falha com
+`JML invariant is false on leaving method ... decreaseQuantity`. Algumas partes ficam de fora do RAC:
+
+- Os serviços não são instrumentados porque os contratos deles usam `.values`, o modelo de `List` que só existe no ESC.
+  `Main` e `SelfCheck` também ficam de fora, porque o código instrumentado estoura o limite de tamanho de método da JVM.
+- `Identifiable` é recompilada com `javac` puro. O RAC transforma o campo model `identifier` em um campo de instância
+  na interface, e a JVM recusa a classe (`ClassFormatError`). Por isso o invariante `identifier >= 1` só é verificado
+  pelo ESC.
+- O `ensures standardThrowable(message)` das exceções usa `//-RAC@`, que o deixa ativo só fora do RAC. `standardThrowable`
+  é um método model de `Throwable.jml` e não existe na classe real.
+- `$OPENJML/jdk/bin/java` é a JVM que vem com o OpenJML. Outras versões de Java não trazem as classes internas de que
+  `jmlruntime.jar` precisa.
 
 `-specspath specs` é obrigatório: `specs/` traz a especificação de `LocalDateTime.now()`, `Normalizer.normalize()`,
 `HexFormat` e `Pattern.matches()`, que o OpenJML não tem. Sem ela, os métodos que criam ou atualizam itens, a busca
