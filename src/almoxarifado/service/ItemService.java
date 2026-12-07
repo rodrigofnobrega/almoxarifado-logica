@@ -20,6 +20,7 @@ public class ItemService {
     //@ public invariant nextId == items.size() + 1;
     //@ public invariant (\forall int i; 0 <= i && i < items.size(); items.values[i] != null && items.values[i].id == i + 1);
     //@ public initially nextId == 1 && items.size() == 0;
+    //@ public constraint nextId >= \old(nextId) && items.size() >= \old(items.size());
 
     /*@ public normal_behavior
       @   requires items.size() >= 0;
