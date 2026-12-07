@@ -17,6 +17,7 @@ public class RecordService {
     //@ public invariant nextId == records.size() + 1;
     //@ public invariant (\forall int i; 0 <= i && i < records.size(); records.values[i] != null && records.values[i].id == i + 1);
     //@ public initially nextId == 1 && records.size() == 0;
+    //@ public constraint nextId >= \old(nextId) && records.size() >= \old(records.size());
 
     /*@ public normal_behavior
       @   requires nextId < Long.MAX_VALUE;
