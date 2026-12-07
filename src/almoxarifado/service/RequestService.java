@@ -17,6 +17,10 @@ public class RequestService {
     private final /*@ spec_public @*/ ItemService itemService;
     private final /*@ spec_public @*/ OperationService operationService;
 
+    // A lista só cresce (não há remoção), então os ids são sequenciais: a i-ésima solicitação tem id i + 1.
+    //@ public invariant nextId == requests.size() + 1;
+    //@ public invariant (\forall int i; 0 <= i && i < requests.size(); requests.values[i] != null && requests.values[i].id == i + 1);
+
     /*@ public normal_behavior
       @   ensures this.itemService == itemService && this.operationService == operationService;
       @*/
@@ -122,6 +126,7 @@ public class RequestService {
     @   requires stock.available && target.quantity <= stock.quantity;
     @   requires operationService.recordService.nextId < Long.MAX_VALUE;
     @   requires \invariant_for(operationService.recordService);
+    @   requires (Object) requests != operationService.recordService.records;
     @   assignable stock.quantity, stock.available, stock.lastRecord,
     @              operationService.recordService.nextId, operationService.recordService.records.values,
     @              target.status, target.adminComment, target.updatedAt, target.decidedBy;
