@@ -131,7 +131,26 @@ public class SelfCheck {
         assert items.count() == itensAntes && papel.getQuantity() == Integer.MAX_VALUE && papel.isAvailable();
         assert papel.getLastRecord() == ultimaEntrada && records.findByItem(papel.getId()).size() == 5;
 
+        checkSummary(admin, joao);
         System.out.println("SelfCheck OK");
+    }
+
+    private static void checkSummary(UserEntity admin, UserEntity requester) {
+        ItemService items = new ItemService();
+        OperationService ops = new OperationService(items, new RecordService());
+        RequestService requests = new RequestService(items, ops);
+
+        ItemEntity paper = ops.toRegister("Papel", 4, 0, "resma", null, admin).getItem();
+        ItemEntity pen = ops.toRegister("Caneta", 7, 0, "unidade", null, admin).getItem();
+        requests.create(requester, paper.getId(), 1, "aula");
+        requests.create(requester, pen.getId(), 1, "aula");
+        RequestEntity duplicate = requests.create(requester, pen.getId(), 1, "segunda via");
+        requests.decline(duplicate.getId(), "duplicado", admin);
+
+        assert items.sumAvailableItemsQuantity() == 11 : "o resumo deve somar 4 + 7 unidades";
+        assert requests.countByStatus(RequestStatusEnum.PENDENTE) == 2 : "dois pedidos continuam pendentes";
+        assert requests.countByStatus(RequestStatusEnum.RECUSADO) == 1;
+        assert requests.countByStatus(RequestStatusEnum.ACEITO) == 0;
     }
 
     private static void assertThrows(Class<? extends RuntimeException> type, Runnable action) {
