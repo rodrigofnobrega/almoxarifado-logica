@@ -40,7 +40,6 @@ final class Search {
       @   ensures \result <==> (\forall int k; 0 <= k && k < text.length();
       @                                      Character.isWhitespace(text.charAt(k)));
       @*/
-    //@ @org.jmlspecs.annotation.Options("--smt-strings=false")
     static /*@ spec_public pure @*/ boolean isBlank(String text) {
         //@ maintaining 0 <= i && i <= text.length();
         //@ maintaining (\forall int k; 0 <= k && k < i; Character.isWhitespace(text.charAt(k)));
