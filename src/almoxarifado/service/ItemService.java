@@ -372,16 +372,21 @@ public class ItemService {
         return items.size();
     }
 
-    // Não foi utilizado o \sum porque estava estourando o tempo
+    // Sem \sum: com ele a prova estourava o tempo. O contrato fixa o que dá para provar sem o valor exato: a soma não
+    // é negativa, cobre cada item disponível e é zero quando nenhum está disponível.
     /*@ public normal_behavior
       @   requires items.size() >= 0;
-      @   ensures (long) Integer.MIN_VALUE * items.size() <= \result;
-      @   ensures \result <= (long) Integer.MAX_VALUE * items.size();
+      @   ensures 0 <= \result && \result <= (long) Integer.MAX_VALUE * items.size();
+      @   ensures (\forall int i; 0 <= i && i < items.size();
+      @               items.values[i].available ==> items.values[i].quantity <= \result);
+      @   ensures (\forall int i; 0 <= i && i < items.size(); !items.values[i].available) ==> \result == 0;
       @*/
     public /*@ pure @*/ long sumAvailableItemsQuantity() {
         long total = 0;
         //@ maintaining 0 <= i && i <= items.size();
-        //@ maintaining (long) Integer.MIN_VALUE * i <= total && total <= (long) Integer.MAX_VALUE * i;
+        //@ maintaining 0 <= total && total <= (long) Integer.MAX_VALUE * i;
+        //@ maintaining (\forall int k; 0 <= k && k < i; items.values[k].available ==> items.values[k].quantity <= total);
+        //@ maintaining (\forall int k; 0 <= k && k < i; !items.values[k].available) ==> total == 0;
         //@ decreasing items.size() - i;
         for (int i = 0; i < items.size(); i++) {
             ItemEntity item = items.get(i);
