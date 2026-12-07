@@ -15,6 +15,7 @@ public class RecordService {
 
     /*@ public normal_behavior
       @   requires nextId < Long.MAX_VALUE;
+      @   requires quantity >= 0;
       @   assignable nextId, records.values;
       @   ensures \fresh(\result) && records.contains(\result);
       @   ensures records.size() == \old(records.size()) + 1;

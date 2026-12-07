@@ -11,7 +11,10 @@ public class RecordEntity implements Identifiable {
     private final /*@ spec_public @*/ RecordOperationEnum operation;
     private final LocalDateTime date;
 
+    //@ public invariant quantity >= 0;
+
     /*@ public normal_behavior
+      @   requires quantity >= 0;
       @   ensures this.id == id && this.user == user && this.item == item;
       @   ensures this.quantity == quantity && this.operation == operation;
       @*/
