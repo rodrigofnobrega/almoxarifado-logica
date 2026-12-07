@@ -30,6 +30,10 @@ public class SelfCheck {
 
         UserEntity joao = users.save("João", "joao@gmail.com", "12345");
 
+        assertThrows(OperationErrorException.class, () -> ops.toRegister(null, 1, 0, "resma", null, admin));
+        assertThrows(OperationErrorException.class, () -> ops.toRegister("Papel", 1, 0, null, null, admin));
+        assert items.count() == 0 && records.findAll(null).isEmpty();
+
         // Cadastro: mesmo código patrimonial soma; mesmo código patrimonial com outro nome é rejeitado.
         ops.toRegister("Lápis", 10, 3, "unidade", 100L, admin);
         ItemEntity lapis = items.findByCode(100);

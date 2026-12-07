@@ -165,8 +165,8 @@ public class ItemService {
       @   assignable \nothing;
       @   signals_only OperationErrorException;
       @*/
-    public ItemEntity createItem(String name, int quantity, int minimumStockLevel, String type,
-                                 /*@ nullable @*/ Long assetCode, UserEntity createdBy) {
+    public ItemEntity createItem(/*@ nullable @*/ String name, int quantity, int minimumStockLevel,
+                                 /*@ nullable @*/ String type, /*@ nullable @*/ Long assetCode, UserEntity createdBy) {
         /*@ nullable @*/ ItemEntity item = findForRegister(name, quantity, minimumStockLevel, type, assetCode);
 
         if (item != null) {
@@ -202,8 +202,8 @@ public class ItemService {
       @   ensures \result == existing;
       @   signals_only OperationErrorException;
       @*/
-    public /*@ nullable @*/ ItemEntity findForRegister(String name, int quantity, int minimumStockLevel, String type,
-                                                       /*@ nullable @*/ Long assetCode) {
+    public /*@ nullable @*/ ItemEntity findForRegister(/*@ nullable @*/ String name, int quantity, int minimumStockLevel,
+                                                       /*@ nullable @*/ String type, /*@ nullable @*/ Long assetCode) {
         validateNewItem(name, quantity, minimumStockLevel, type, assetCode);
 
         /*@ nullable @*/ ItemEntity item = assetCode != null ? findByCodeOrNull(assetCode) : findByNameOrNull(name);
