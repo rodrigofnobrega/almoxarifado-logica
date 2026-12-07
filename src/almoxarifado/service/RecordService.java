@@ -34,6 +34,7 @@ public class RecordService {
     public RecordEntity save(UserEntity user, ItemEntity item, int quantity, RecordOperationEnum operation) {
         RecordEntity record = new RecordEntity(nextId++, user, item, quantity, operation);
         records.add(record);
+        //@ assert records.contains(record);
         return record;
     }
 

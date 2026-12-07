@@ -363,6 +363,7 @@ public class RequestService {
                 total++;
             }
         }
+        //@ assert 0 <= total && total <= requests.size();
         return total;
     }
 

@@ -125,6 +125,7 @@ public class RequestEntity implements Identifiable {
     public void update(RequestStatusEnum status, /*@ nullable @*/ String adminComment,
                        /*@ nullable @*/ UserEntity decidedBy) {
         validateStatus(status);
+        //@ assert this.status == RequestStatusEnum.PENDENTE && this.status != status;
 
         this.status = status;
         setAdminComment(adminComment);

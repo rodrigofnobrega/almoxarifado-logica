@@ -246,6 +246,7 @@ public class ItemEntity implements Identifiable {
         boolean wasAboveMinimum = quantity > minimumStockLevel;
 
         decreaseQuantity(amount);
+        //@ assert quantity == \old(quantity) - amount;
 
         return wasAboveMinimum && quantity <= minimumStockLevel;
     }
