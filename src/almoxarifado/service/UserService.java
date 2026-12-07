@@ -21,6 +21,11 @@ public class UserService {
 
     private final /*@ spec_public @*/ List<UserEntity> users = new ArrayList<>();
     private /*@ spec_public @*/ long nextId = 1;
+
+    // A lista só cresce (a desativação é lógica), então os ids são sequenciais: o i-ésimo usuário tem id i + 1.
+    //@ public invariant nextId == users.size() + 1;
+    //@ public invariant (\forall int i; 0 <= i && i < users.size(); users.values[i] != null && users.values[i].id == i + 1);
+
     /** Cadastra um usuário comum (já ativo). */
     /*@ public exceptional_behavior
       @   requires name == null || Search.isBlank(name);
