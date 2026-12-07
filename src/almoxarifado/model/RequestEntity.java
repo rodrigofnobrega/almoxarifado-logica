@@ -17,9 +17,13 @@ public class RequestEntity implements Identifiable {
     private final /*@ spec_public @*/ ItemEntity item;
     private /*@ spec_public nullable @*/ UserEntity decidedBy;
 
+    //@ public invariant quantity > 0;
+    //@ public initially status == RequestStatusEnum.PENDENTE && adminComment == null && decidedBy == null;
     //@ public constraint \old(status) != RequestStatusEnum.PENDENTE ==> status == \old(status);
 
     /*@ public normal_behavior
+      @   requires quantity > 0;
+      @   requires status == RequestStatusEnum.PENDENTE;
       @   ensures this.id == id && this.status == status && this.description == description;
       @   ensures this.quantity == quantity && this.user == user && this.item == item;
       @   ensures this.adminComment == null && this.decidedBy == null;
