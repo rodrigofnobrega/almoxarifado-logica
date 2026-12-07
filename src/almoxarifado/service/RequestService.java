@@ -21,6 +21,7 @@ public class RequestService {
     //@ public invariant nextId == requests.size() + 1;
     //@ public invariant (\forall int i; 0 <= i && i < requests.size(); requests.values[i] != null && requests.values[i].id == i + 1);
     //@ public initially nextId == 1 && requests.size() == 0;
+    //@ public constraint nextId >= \old(nextId) && requests.size() >= \old(requests.size());
 
     /*@ public normal_behavior
       @   ensures this.itemService == itemService && this.operationService == operationService;
