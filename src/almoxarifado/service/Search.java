@@ -9,9 +9,6 @@ final class Search {
     private /*@ pure @*/ Search() {
     }
 
-    // Pode lançar: o String.jml do OpenJML não especifica replaceAll (está como FIXME).
-    // Locale explícito (o mesmo que toLowerCase() usa): a especificação de toLowerCase() no OpenJML é um programa
-    // modelo que gera "internal JML error" na checagem de viabilidade.
     /*@ behavior
       @   ensures \result != null;
       @*/
@@ -39,9 +36,6 @@ final class Search {
         return true;
     }
 
-    // String.isBlank não tem especificação no OpenJML; sem ela o ESC trata a chamada como 'assignable \everything'.
-    // Sem a teoria de strings do SMT: com ela, o z3 5.1.0 devolve "unknown" (canceled) ou prova, conforme as classes
-    // carregadas junto; com charAt sem essa teoria a prova é estável.
     /*@ normal_behavior
       @   ensures \result <==> (\forall int k; 0 <= k && k < text.length();
       @                                      Character.isWhitespace(text.charAt(k)));
