@@ -6,8 +6,9 @@ import almoxarifado.exception.OperationErrorException;
 
 import java.time.LocalDateTime;
 
-public class ItemEntity {
-    private final /*@ spec_public @*/ long id;
+public class ItemEntity implements Identifiable {
+    private final /*@ spec_public @*/ long id; //@ in identifier;
+    //@ public represents identifier = id;
     private /*@ spec_public @*/ String name;
     /*
      * Código patrimonial guardado como long + flag em vez de Long: com um campo Long e um enum alcançável
@@ -51,8 +52,7 @@ public class ItemEntity {
         setAssetCode(assetCode);
     }
 
-    //@ public normal_behavior
-    //@     ensures \result == id;
+    @Override
     public /*@ pure @*/ long getId() { return id; }
 
     //@ public normal_behavior

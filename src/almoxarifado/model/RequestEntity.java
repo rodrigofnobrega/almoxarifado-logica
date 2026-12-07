@@ -4,8 +4,9 @@ import almoxarifado.exception.ModifyStatusException;
 
 import java.time.LocalDateTime;
 
-public class RequestEntity {
-    private final /*@ spec_public @*/ long id;
+public class RequestEntity implements Identifiable {
+    private final /*@ spec_public @*/ long id; //@ in identifier;
+    //@ public represents identifier = id;
     private /*@ spec_public @*/ RequestStatusEnum status;
     private final /*@ spec_public @*/ String description;
     private final LocalDateTime createdAt;
@@ -33,8 +34,7 @@ public class RequestEntity {
         this.updatedAt = this.createdAt;
     }
 
-    //@ public normal_behavior
-    //@     ensures \result == id;
+    @Override
     public /*@ pure @*/ long getId() { return id; }
 
     //@ public normal_behavior
