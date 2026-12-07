@@ -19,6 +19,7 @@ public class ItemService {
     // A lista só cresce (a exclusão é lógica), então os ids são sequenciais: o i-ésimo item tem id i + 1.
     //@ public invariant nextId == items.size() + 1;
     //@ public invariant (\forall int i; 0 <= i && i < items.size(); items.values[i] != null && items.values[i].id == i + 1);
+    //@ public initially nextId == 1 && items.size() == 0;
 
     /*@ public normal_behavior
       @   requires items.size() >= 0;
