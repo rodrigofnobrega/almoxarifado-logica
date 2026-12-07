@@ -69,17 +69,17 @@ public class RequestService {
     }
 
 
-    /*@ private normal_behavior
+    /*@ normal_behavior
     @   requires user.isAdmin();
     @   assignable \nothing;
-    @ also private exceptional_behavior
+    @ also exceptional_behavior
     @   requires !user.isAdmin();
     @   assignable \nothing;
     @   signals_only UnauthorizedAccessException;
     @*/
-    private static void requireAdmin(UserEntity user) {
+    static void requireAdmin(UserEntity user) {
         if (!user.isAdmin()) {
-            throw new UnauthorizedAccessException("A decisão exige um administrador.");
+            throw new UnauthorizedAccessException("A operação exige um administrador.");
         }
     }
 

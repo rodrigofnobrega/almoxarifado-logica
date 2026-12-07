@@ -4,6 +4,7 @@ import almoxarifado.exception.EntityNotFoundException;
 import almoxarifado.exception.ItemNotActiveException;
 import almoxarifado.exception.NotAvailableQuantityException;
 import almoxarifado.exception.OperationErrorException;
+import almoxarifado.exception.UnauthorizedAccessException;
 import almoxarifado.model.ItemEntity;
 import almoxarifado.model.RecordEntity;
 import almoxarifado.model.RecordOperationEnum;
@@ -24,28 +25,37 @@ public class OperationService {
 
     /** Registro gerado fica em item.getLastRecord(). @return true se houve aviso de estoque baixo. */
     /*@ public exceptional_behavior
+      @   requires !user.isAdmin();
+      @   assignable \nothing;
+      @   signals_only UnauthorizedAccessException;
+      @ also public exceptional_behavior
+      @   requires user.isAdmin();
       @   requires (\forall int i; 0 <= i && i < itemService.items.size(); itemService.items.get(i).id != itemId);
       @   assignable \nothing;
       @   signals_only EntityNotFoundException;
       @ also public exceptional_behavior
+      @   requires user.isAdmin();
       @   requires (\exists int i; 0 <= i && i < itemService.items.size(); itemService.items.get(i).id == itemId);
       @   old ItemEntity target = itemService.findById(itemId);
       @   requires !target.available;
       @   assignable \nothing;
       @   signals_only ItemNotActiveException;
       @ also public exceptional_behavior
+      @   requires user.isAdmin();
       @   requires (\exists int i; 0 <= i && i < itemService.items.size(); itemService.items.get(i).id == itemId);
       @   old ItemEntity target = itemService.findById(itemId);
       @   requires target.available && quantity > target.quantity;
       @   assignable \nothing;
       @   signals_only NotAvailableQuantityException;
       @ also public exceptional_behavior
+      @   requires user.isAdmin();
       @   requires (\exists int i; 0 <= i && i < itemService.items.size(); itemService.items.get(i).id == itemId);
       @   old ItemEntity target = itemService.findById(itemId);
       @   requires target.available && quantity <= target.quantity && quantity <= 0;
       @   assignable \nothing;
       @   signals_only OperationErrorException;
       @ also public normal_behavior
+      @   requires user.isAdmin();
       @   requires (\exists int i; 0 <= i && i < itemService.items.size(); itemService.items.get(i).id == itemId);
       @   old ItemEntity target = itemService.findById(itemId);
       @   requires target.available && 0 < quantity && quantity <= target.quantity;
@@ -63,6 +73,7 @@ public class OperationService {
       @           && target.lastRecord.operation == RecordOperationEnum.CONSUMO;
       @*/
     public boolean toConsume(UserEntity user, long itemId, int quantity) {
+        RequestService.requireAdmin(user);
         return consumeItem(user, itemService.findById(itemId), quantity);
     }
 
@@ -102,11 +113,17 @@ public class OperationService {
 
     // O item achado por código continua 'behavior' (ver ItemService.createItem).
     /*@ public exceptional_behavior
+      @   requires !user.isAdmin();
+      @   assignable \nothing;
+      @   signals_only UnauthorizedAccessException;
+      @ also public exceptional_behavior
+      @   requires user.isAdmin();
       @   requires name == null || Search.isBlank(name) || type == null || Search.isBlank(type)
       @            || quantity <= 0 || minimumStockLevel < 0 || (assetCode != null && assetCode.longValue() < 0);
       @   assignable \nothing;
       @   signals_only OperationErrorException;
       @ also public normal_behavior
+      @   requires user.isAdmin();
       @   requires name != null && !Search.isBlank(name) && type != null && !Search.isBlank(type)
       @            && quantity > 0 && minimumStockLevel >= 0 && (assetCode == null || assetCode.longValue() >= 0);
       @   old nullable ItemEntity existing = assetCode != null ? itemService.findByCodeOrNull(assetCode.longValue())
@@ -122,6 +139,7 @@ public class OperationService {
       @   ensures \result.user == user && \result.quantity == quantity
       @           && \result.operation == RecordOperationEnum.CADASTRO;
       @ also public normal_behavior
+      @   requires user.isAdmin();
       @   requires name != null && !Search.isBlank(name) && type != null && !Search.isBlank(type)
       @            && quantity > 0 && minimumStockLevel >= 0 && (assetCode == null || assetCode.longValue() >= 0);
       @   requires assetCode == null;
@@ -138,6 +156,7 @@ public class OperationService {
       @   ensures \result.user == user && \result.quantity == quantity
       @           && \result.operation == RecordOperationEnum.CADASTRO;
       @ also public behavior
+      @   requires user.isAdmin();
       @   requires name != null && !Search.isBlank(name) && type != null && !Search.isBlank(type)
       @            && quantity > 0 && minimumStockLevel >= 0 && (assetCode == null || assetCode.longValue() >= 0);
       @   requires assetCode != null;
@@ -155,6 +174,7 @@ public class OperationService {
       @           && \result.operation == RecordOperationEnum.CADASTRO;
       @   signals_only OperationErrorException;
       @ also public exceptional_behavior
+      @   requires user.isAdmin();
       @   requires name != null && !Search.isBlank(name) && type != null && !Search.isBlank(type)
       @            && quantity > 0 && minimumStockLevel >= 0 && (assetCode == null || assetCode.longValue() >= 0);
       @   old nullable ItemEntity existing = assetCode != null
@@ -167,6 +187,7 @@ public class OperationService {
       @*/
     public RecordEntity toRegister(String name, int quantity, int minimumStockLevel, String type,
                                    /*@ nullable @*/ Long assetCode, UserEntity user) {
+        RequestService.requireAdmin(user);
         // O item existente é alterado pela entidade: o ESC não aplica no chamador o frame de createItem sobre ele
         // (campos do item buscado) e o resto do método ficava inviável.
         /*@ nullable @*/ ItemEntity item = itemService.findForRegister(name, quantity, minimumStockLevel, type, assetCode);
@@ -184,16 +205,23 @@ public class OperationService {
 
     /** Exclusão lógica: zera a quantidade e torna o item indisponível, mantendo o histórico. */
     /*@ public exceptional_behavior
+    @   requires !user.isAdmin();
+    @   assignable \nothing;
+    @   signals_only UnauthorizedAccessException;
+    @ also public exceptional_behavior
+    @   requires user.isAdmin();
     @   requires (\forall int i; 0 <= i && i < itemService.items.size(); itemService.items.get(i).id != itemId);
     @   assignable \nothing;
     @   signals_only EntityNotFoundException;
     @ also public exceptional_behavior
+    @   requires user.isAdmin();
     @   requires (\exists int i; 0 <= i && i < itemService.items.size(); itemService.items.get(i).id == itemId);
     @   old ItemEntity target = itemService.findById(itemId);
     @   requires !target.available;
     @   assignable \nothing;
     @   signals_only ItemNotActiveException;
     @ also public normal_behavior
+    @   requires user.isAdmin();
     @   requires (\exists int i; 0 <= i && i < itemService.items.size(); itemService.items.get(i).id == itemId);
     @   requires recordService.nextId < Long.MAX_VALUE;
     @   old ItemEntity target = itemService.findById(itemId);
@@ -209,6 +237,7 @@ public class OperationService {
     @   ensures target.quantity == 0 && !target.available;
     @*/
     public RecordEntity toDelete(long itemId, UserEntity user) {
+        RequestService.requireAdmin(user);
         ItemEntity item = itemService.findById(itemId);
         if (!item.isAvailable()) {
             throw new ItemNotActiveException();
