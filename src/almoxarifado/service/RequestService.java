@@ -32,13 +32,11 @@ public class RequestService {
       @   signals_only OperationErrorException;
       @ also public exceptional_behavior
       @   requires quantity > 0 && description != null && !Search.isBlank(description);
-      @   requires (\forall int i; 0 <= i && i < itemService.items.size(); itemService.items.get(i) != null);
       @   requires (\forall int i; 0 <= i && i < itemService.items.size(); itemService.items.get(i).id != itemId);
       @   assignable \nothing;
       @   signals_only EntityNotFoundException;
       @ also public normal_behavior
       @   requires quantity > 0 && description != null && !Search.isBlank(description);
-      @   requires (\forall int i; 0 <= i && i < itemService.items.size(); itemService.items.get(i) != null);
       @   requires (\exists int i; 0 <= i && i < itemService.items.size(); itemService.items.get(i).id == itemId);
       @   requires nextId < Long.MAX_VALUE;
       @   old ItemEntity item = itemService.findById(itemId);

@@ -24,33 +24,28 @@ public class OperationService {
 
     /** Registro gerado fica em item.getLastRecord(). @return true se houve aviso de estoque baixo. */
     /*@ public exceptional_behavior
-      @   requires (\forall int i; 0 <= i && i < itemService.items.size(); itemService.items.get(i) != null);
       @   requires (\forall int i; 0 <= i && i < itemService.items.size(); itemService.items.get(i).id != itemId);
       @   assignable \nothing;
       @   signals_only EntityNotFoundException;
       @ also public exceptional_behavior
-      @   requires (\forall int i; 0 <= i && i < itemService.items.size(); itemService.items.get(i) != null);
       @   requires (\exists int i; 0 <= i && i < itemService.items.size(); itemService.items.get(i).id == itemId);
       @   old ItemEntity target = itemService.findById(itemId);
       @   requires !target.available;
       @   assignable \nothing;
       @   signals_only ItemNotActiveException;
       @ also public exceptional_behavior
-      @   requires (\forall int i; 0 <= i && i < itemService.items.size(); itemService.items.get(i) != null);
       @   requires (\exists int i; 0 <= i && i < itemService.items.size(); itemService.items.get(i).id == itemId);
       @   old ItemEntity target = itemService.findById(itemId);
       @   requires target.available && quantity > target.quantity;
       @   assignable \nothing;
       @   signals_only NotAvailableQuantityException;
       @ also public exceptional_behavior
-      @   requires (\forall int i; 0 <= i && i < itemService.items.size(); itemService.items.get(i) != null);
       @   requires (\exists int i; 0 <= i && i < itemService.items.size(); itemService.items.get(i).id == itemId);
       @   old ItemEntity target = itemService.findById(itemId);
       @   requires target.available && quantity <= target.quantity && quantity <= 0;
       @   assignable \nothing;
       @   signals_only OperationErrorException;
       @ also public normal_behavior
-      @   requires (\forall int i; 0 <= i && i < itemService.items.size(); itemService.items.get(i) != null);
       @   requires (\exists int i; 0 <= i && i < itemService.items.size(); itemService.items.get(i).id == itemId);
       @   old ItemEntity target = itemService.findById(itemId);
       @   requires target.available && 0 < quantity && quantity <= target.quantity;
@@ -113,7 +108,6 @@ public class OperationService {
       @ also public behavior
       @   requires name != null && type != null && quantity > 0 && minimumStockLevel >= 0
       @            && (assetCode == null || assetCode.longValue() >= 0);
-      @   requires (\forall int i; 0 <= i && i < itemService.items.size(); itemService.items.get(i) != null);
       @   old nullable ItemEntity existing = assetCode != null ? itemService.findByCodeOrNull(assetCode.longValue())
       @                                                        : itemService.findByNameOrNull(name);
       @   requires existing == null;
@@ -130,7 +124,6 @@ public class OperationService {
       @ also public behavior
       @   requires name != null && type != null && quantity > 0 && minimumStockLevel >= 0
       @            && (assetCode == null || assetCode.longValue() >= 0);
-      @   requires (\forall int i; 0 <= i && i < itemService.items.size(); itemService.items.get(i) != null);
       @   old nullable ItemEntity existing = assetCode != null ? itemService.findByCodeOrNull(assetCode.longValue())
       @                                                        : itemService.findByNameOrNull(name);
       @   requires existing != null;
@@ -148,7 +141,6 @@ public class OperationService {
       @ also public exceptional_behavior
       @   requires name != null && type != null && quantity > 0 && minimumStockLevel >= 0
       @            && (assetCode == null || assetCode.longValue() >= 0);
-      @   requires (\forall int i; 0 <= i && i < itemService.items.size(); itemService.items.get(i) != null);
       @   old nullable ItemEntity existing = assetCode != null
       @       ? itemService.findByCodeOrNull(assetCode.longValue())
       @       : itemService.findByNameOrNull(name);
@@ -176,19 +168,16 @@ public class OperationService {
 
     /** Exclusão lógica: zera a quantidade e torna o item indisponível, mantendo o histórico. */
     /*@ public exceptional_behavior
-    @   requires (\forall int i; 0 <= i && i < itemService.items.size(); itemService.items.get(i) != null);
     @   requires (\forall int i; 0 <= i && i < itemService.items.size(); itemService.items.get(i).id != itemId);
     @   assignable \nothing;
     @   signals_only EntityNotFoundException;
     @ also public exceptional_behavior
-    @   requires (\forall int i; 0 <= i && i < itemService.items.size(); itemService.items.get(i) != null);
     @   requires (\exists int i; 0 <= i && i < itemService.items.size(); itemService.items.get(i).id == itemId);
     @   old ItemEntity target = itemService.findById(itemId);
     @   requires !target.available;
     @   assignable \nothing;
     @   signals_only ItemNotActiveException;
     @ also public normal_behavior
-    @   requires (\forall int i; 0 <= i && i < itemService.items.size(); itemService.items.get(i) != null);
     @   requires (\exists int i; 0 <= i && i < itemService.items.size(); itemService.items.get(i).id == itemId);
     @   requires recordService.nextId < Long.MAX_VALUE;
     @   old ItemEntity target = itemService.findById(itemId);
