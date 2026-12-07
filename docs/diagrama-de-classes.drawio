@@ -49,7 +49,7 @@
         <mxCell id="ItemService_sep" value="" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#82b366;" vertex="1" parent="ItemService">
           <mxGeometry x="0" y="68" width="557" height="8" as="geometry" />
         </mxCell>
-        <mxCell id="ItemService_methods" value="+ findAllItems(searchQuery: String): List&amp;lt;ItemEntity&amp;gt;&lt;br&gt;+ findById(id: long): ItemEntity&lt;br&gt;+ findByName(name: String): ItemEntity&lt;br&gt;+ findByCode(assetCode: long): ItemEntity&lt;br&gt;+ createItem(name: String, quantity: int, minimumStockLevel: int, type: String,&lt;br&gt;&amp;nbsp; &amp;nbsp; &amp;nbsp; assetCode: Long, createdBy: UserEntity): ItemEntity&lt;br&gt;+ findForRegister(name: String, quantity: int, minimumStockLevel: int,&lt;br&gt;&amp;nbsp; &amp;nbsp; &amp;nbsp; type: String, assetCode: Long): ItemEntity&lt;br&gt;+ setLastRecord(item: ItemEntity, record: RecordEntity): void&lt;br&gt;+ updateItem(id: long, name: String, type: String, assetCode: Long,&lt;br&gt;&amp;nbsp; &amp;nbsp; &amp;nbsp; minimumStockLevel: Integer, quantity: Integer): ItemEntity&lt;br&gt;+ updateItem(id: long, name: String, type: String, assetCode: Long,&lt;br&gt;&amp;nbsp; &amp;nbsp; &amp;nbsp; hasMinimumStockLevel: boolean, minimumStockLevel: int,&lt;br&gt;&amp;nbsp; &amp;nbsp; &amp;nbsp; hasQuantity: boolean, quantity: int): ItemEntity&lt;br&gt;+ deleteOrConsumeItem(id: long, quantity: int): boolean&lt;br&gt;+ updateMinimumStockLevel(id: long, minimumStockLevel: int): boolean&lt;br&gt;+ isLowStock(item: ItemEntity): boolean&lt;br&gt;+ count(): int&lt;br&gt;+ sumAvailableItemsQuantity(): long" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;spacingRight=4;spacingTop=2;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=nowrap;html=1;fontFamily=Helvetica;fontSize=12;" vertex="1" parent="ItemService">
+        <mxCell id="ItemService_methods" value="+ findAllItems(searchQuery: String): List&amp;lt;ItemEntity&amp;gt;&lt;br&gt;+ findById(id: long): ItemEntity&lt;br&gt;+ findByName(name: String): ItemEntity&lt;br&gt;+ findByCode(assetCode: long): ItemEntity&lt;br&gt;+ createItem(name: String, quantity: int, minimumStockLevel: int, type: String,&lt;br&gt;&amp;nbsp; &amp;nbsp; &amp;nbsp; assetCode: Long, createdBy: UserEntity): ItemEntity&lt;br&gt;+ findForRegister(name: String, quantity: int, minimumStockLevel: int,&lt;br&gt;&amp;nbsp; &amp;nbsp; &amp;nbsp; type: String, assetCode: Long): ItemEntity&lt;br&gt;+ setLastRecord(item: ItemEntity, record: RecordEntity): void&lt;br&gt;+ updateItem(id: long, name: String, type: String, assetCode: Long,&lt;br&gt;&amp;nbsp; &amp;nbsp; &amp;nbsp; minimumStockLevel: Integer): ItemEntity&lt;br&gt;+ updateItem(id: long, name: String, type: String, assetCode: Long,&lt;br&gt;&amp;nbsp; &amp;nbsp; &amp;nbsp; hasMinimumStockLevel: boolean, minimumStockLevel: int): ItemEntity&lt;br&gt;+ deleteOrConsumeItem(id: long, quantity: int): boolean&lt;br&gt;+ updateMinimumStockLevel(id: long, minimumStockLevel: int): boolean&lt;br&gt;+ isLowStock(item: ItemEntity): boolean&lt;br&gt;+ count(): int&lt;br&gt;+ sumAvailableItemsQuantity(): long" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;spacingRight=4;spacingTop=2;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=nowrap;html=1;fontFamily=Helvetica;fontSize=12;" vertex="1" parent="ItemService">
           <mxGeometry x="0" y="76" width="557" height="314" as="geometry" />
         </mxCell>
         <mxCell id="RecordService" value="RecordService" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;swimlaneFillColor=#ffffff;fontSize=12;" vertex="1" parent="1">
@@ -65,7 +65,7 @@
           <mxGeometry x="0" y="76" width="407" height="106" as="geometry" />
         </mxCell>
         <mxCell id="OperationService" value="OperationService" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;swimlaneFillColor=#ffffff;fontSize=12;" vertex="1" parent="1">
-          <mxGeometry x="547" y="374" width="557" height="166" as="geometry" />
+          <mxGeometry x="547" y="374" width="557" height="182" as="geometry" />
         </mxCell>
         <mxCell id="OperationService_attrs" value="- itemService: ItemService&lt;br&gt;- recordService: RecordService" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;spacingRight=4;spacingTop=2;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=nowrap;html=1;fontFamily=Helvetica;fontSize=12;" vertex="1" parent="OperationService">
           <mxGeometry x="0" y="26" width="557" height="42" as="geometry" />
@@ -73,8 +73,8 @@
         <mxCell id="OperationService_sep" value="" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#82b366;" vertex="1" parent="OperationService">
           <mxGeometry x="0" y="68" width="557" height="8" as="geometry" />
         </mxCell>
-        <mxCell id="OperationService_methods" value="+ OperationService(itemService: ItemService, recordService: RecordService)&lt;br&gt;+ toConsume(user: UserEntity, itemId: long, quantity: int): boolean&lt;br&gt;+ toRegister(name: String, quantity: int, minimumStockLevel: int, type: String,&lt;br&gt;&amp;nbsp; &amp;nbsp; &amp;nbsp; assetCode: Long, user: UserEntity): RecordEntity&lt;br&gt;+ toDelete(itemId: long, user: UserEntity): RecordEntity" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;spacingRight=4;spacingTop=2;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=nowrap;html=1;fontFamily=Helvetica;fontSize=12;" vertex="1" parent="OperationService">
-          <mxGeometry x="0" y="76" width="557" height="90" as="geometry" />
+        <mxCell id="OperationService_methods" value="+ OperationService(itemService: ItemService, recordService: RecordService)&lt;br&gt;+ toConsume(user: UserEntity, itemId: long, quantity: int): boolean&lt;br&gt;~ consumeItem(user: UserEntity, target: ItemEntity, quantity: int): boolean&lt;br&gt;+ toRegister(name: String, quantity: int, minimumStockLevel: int, type: String,&lt;br&gt;&amp;nbsp; &amp;nbsp; &amp;nbsp; assetCode: Long, user: UserEntity): RecordEntity&lt;br&gt;+ toDelete(itemId: long, user: UserEntity): RecordEntity" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;spacingRight=4;spacingTop=2;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=nowrap;html=1;fontFamily=Helvetica;fontSize=12;" vertex="1" parent="OperationService">
+          <mxGeometry x="0" y="76" width="557" height="106" as="geometry" />
         </mxCell>
         <mxCell id="RequestService" value="RequestService" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;swimlaneFillColor=#ffffff;fontSize=12;" vertex="1" parent="1">
           <mxGeometry x="1941" y="374" width="550" height="310" as="geometry" />
@@ -488,6 +488,21 @@
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="e35" value="" style="html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;jumpStyle=arc;jumpSize=8;fontSize=11;endArrow=block;endFill=0;endSize=14;edgeStyle=elbowEdgeStyle;elbow=vertical;exitX=0.5;exitY=0;entryX=0.5;entryY=1;" edge="1" parent="1" source="UnauthorizedAccessException" target="RuntimeException">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Identifiable" value="&lt;i&gt;«interface»&lt;/i&gt;&lt;br&gt;&lt;b&gt;Identifiable&lt;/b&gt;&lt;hr&gt;+ getId() : long" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="1440" y="1396" width="166" height="74" as="geometry" />
+        </mxCell>
+        <mxCell id="UserEntity_identifiable" style="edgeStyle=orthogonalEdgeStyle;rounded=0;dashed=1;endArrow=block;endFill=0;exitX=0.65;exitY=1;entryX=0.9;entryY=0;" edge="1" parent="1" source="UserEntity" target="Identifiable">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="RecordEntity_identifiable" style="edgeStyle=orthogonalEdgeStyle;rounded=0;dashed=1;endArrow=block;endFill=0;exitX=0.65;exitY=1;entryX=0.1;entryY=0;" edge="1" parent="1" source="RecordEntity" target="Identifiable">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ItemEntity_identifiable" style="edgeStyle=orthogonalEdgeStyle;rounded=0;dashed=1;endArrow=block;endFill=0;exitX=0.65;exitY=1;entryX=0.4;entryY=0;" edge="1" parent="1" source="ItemEntity" target="Identifiable">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="RequestEntity_identifiable" style="edgeStyle=orthogonalEdgeStyle;rounded=0;dashed=1;endArrow=block;endFill=0;exitX=0.65;exitY=1;entryX=0.65;entryY=0;" edge="1" parent="1" source="RequestEntity" target="Identifiable">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
       </root>

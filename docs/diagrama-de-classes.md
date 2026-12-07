@@ -1,6 +1,6 @@
 # Diagrama de classes
 
-Getters, setters e `toString` foram omitidos, assim como os métodos privados de validação dos serviços.
+O diagrama mostra `getId()` na interface que declara seu contrato. Os demais getters, os setters, `toString` e os métodos privados de validação dos serviços foram omitidos.
 
 ```mermaid
 classDiagram
@@ -46,8 +46,8 @@ classDiagram
             +createItem(String name, int quantity, int minimumStockLevel, String type, Long assetCode, UserEntity createdBy) ItemEntity
             +findForRegister(String name, int quantity, int minimumStockLevel, String type, Long assetCode) ItemEntity
             +setLastRecord(ItemEntity item, RecordEntity record)
-            +updateItem(long id, String name, String type, Long assetCode, Integer minimumStockLevel, Integer quantity) ItemEntity
-            +updateItem(long id, String name, String type, Long assetCode, boolean hasMinimumStockLevel, int minimumStockLevel, boolean hasQuantity, int quantity) ItemEntity
+            +updateItem(long id, String name, String type, Long assetCode, Integer minimumStockLevel) ItemEntity
+            +updateItem(long id, String name, String type, Long assetCode, boolean hasMinimumStockLevel, int minimumStockLevel) ItemEntity
             +deleteOrConsumeItem(long id, int quantity) boolean
             +updateMinimumStockLevel(long id, int minimumStockLevel) boolean
             +isLowStock(ItemEntity item) boolean
@@ -70,6 +70,7 @@ classDiagram
             -RecordService recordService
             +OperationService(ItemService itemService, RecordService recordService)
             +toConsume(UserEntity user, long itemId, int quantity) boolean
+            ~consumeItem(UserEntity user, ItemEntity target, int quantity) boolean
             +toRegister(String name, int quantity, int minimumStockLevel, String type, Long assetCode, UserEntity user) RecordEntity
             +toDelete(long itemId, UserEntity user) RecordEntity
         }
@@ -100,6 +101,11 @@ classDiagram
     }
 
     namespace model {
+        class Identifiable {
+            <<interface>>
+            +getId() long
+        }
+
         class UserEntity {
             -long id
             -String name
@@ -214,6 +220,11 @@ classDiagram
     ItemService ..> Search
     RecordService ..> Search
     RequestService ..> Search
+
+    UserEntity ..|> Identifiable
+    RecordEntity ..|> Identifiable
+    ItemEntity ..|> Identifiable
+    RequestEntity ..|> Identifiable
 
     UserEntity --> "1" Role : role
     ItemEntity --> "1" UserEntity : createdBy
