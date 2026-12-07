@@ -49,6 +49,8 @@ final class Search {
         //@ decreasing text.length() - i;
         for (int i = 0; i < text.length(); i++) {
             if (!Character.isWhitespace(text.charAt(i))) {
+                // Testemunha explícita: sem ela o z3 devolve "unknown" neste caminho, conforme as classes carregadas.
+                //@ assert !(\forall int k; 0 <= k && k < text.length(); Character.isWhitespace(text.charAt(k)));
                 return false;
             }
         }
