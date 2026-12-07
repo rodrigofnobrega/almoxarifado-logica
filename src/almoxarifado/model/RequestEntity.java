@@ -61,7 +61,9 @@ public class RequestEntity {
     //@     ensures \result == quantity;
     public /*@ pure @*/ int getQuantity() { return quantity; }
 
-    public String getAdminComment() { return adminComment; }
+    //@ public normal_behavior
+    //@     ensures \result == adminComment;
+    public /*@ pure nullable @*/String getAdminComment() { return adminComment; }
 
     //@ public normal_behavior
     //@     assignable this.adminComment;
@@ -76,7 +78,9 @@ public class RequestEntity {
     //@     ensures \result == item;
     public /*@ pure @*/ ItemEntity getItem() { return item; }
 
-    public UserEntity getDecidedBy() { return decidedBy; }
+    //@ public normal_behavior
+    //@     ensures \result == decidedBy;
+    public /*@ pure nullable @*/ UserEntity getDecidedBy() { return decidedBy; }
 
     //@ public normal_behavior
     //@     assignable this.decidedBy;
