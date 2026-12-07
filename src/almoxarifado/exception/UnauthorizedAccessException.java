@@ -8,6 +8,7 @@ public class UnauthorizedAccessException extends RuntimeException {
     }
 
     //@ public normal_behavior
+    //@   ensures standardThrowable(message);
     public /*@ pure @*/ UnauthorizedAccessException(String message) {
         super(message);
     }
