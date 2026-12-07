@@ -16,6 +16,10 @@ public class ItemService {
     private final /*@ spec_public @*/ List<ItemEntity> items = new ArrayList<>();
     private /*@ spec_public @*/ long nextId = 1;
 
+    // A lista só cresce (a exclusão é lógica), então os ids são sequenciais: o i-ésimo item tem id i + 1.
+    //@ public invariant nextId == items.size() + 1;
+    //@ public invariant (\forall int i; 0 <= i && i < items.size(); items.values[i] != null && items.values[i].id == i + 1);
+
     /*@ public normal_behavior
       @   requires items.size() >= 0;
       @   requires (\forall int i; 0 <= i && i < items.size(); items.get(i) != null);
