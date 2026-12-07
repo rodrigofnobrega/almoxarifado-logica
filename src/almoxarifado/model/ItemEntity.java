@@ -30,9 +30,12 @@ public class ItemEntity implements Identifiable {
     //@ public invariant quantity >= 0;
     //@ public invariant available <==> (quantity > 0);
     //@ public invariant minimumStockLevel >= 0;
+    //@ public invariant hasAssetCode ==> assetCode >= 0;
+    //@ public initially lastRecord == null;
 
     /*@ public normal_behavior
       @   requires quantity >= 0 && minimumStockLevel >= 0;
+      @   requires assetCode == null || assetCode.longValue() >= 0;
       @   ensures this.id == id && this.name == name && this.type == type;
       @   ensures this.quantity == quantity && this.minimumStockLevel == minimumStockLevel;
       @   ensures this.hasAssetCode == (assetCode != null);
@@ -73,6 +76,7 @@ public class ItemEntity implements Identifiable {
     public /*@ pure nullable @*/ Long getAssetCode() { return hasAssetCode ? assetCode : null; }
 
     //@ public normal_behavior
+    //@     requires assetCode == null || assetCode.longValue() >= 0;
     //@     assignable this.hasAssetCode, this.assetCode;
     //@     ensures this.hasAssetCode == (assetCode != null);
     //@     ensures assetCode != null ==> this.assetCode == assetCode.longValue();
