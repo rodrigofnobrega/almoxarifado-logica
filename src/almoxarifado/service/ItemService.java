@@ -139,11 +139,20 @@ public class ItemService {
       @   requires (\forall int i; 0 <= i && i < items.size(); items.get(i) != null);
       @   old nullable ItemEntity existing = assetCode != null ? findByCodeOrNull(assetCode.longValue()) : findByNameOrNull(name);
       @   requires existing != null;
-      @   requires quantity < Integer.MAX_VALUE - existing.quantity;
+      @   requires quantity <= Integer.MAX_VALUE - existing.quantity;
       @   assignable existing.quantity, existing.available, existing.updatedAt;
       @   ensures \result == existing;
       @   ensures existing.quantity == \old(existing.quantity) + quantity;
       @   ensures existing.available;
+      @   signals_only OperationErrorException;
+      @ also public exceptional_behavior
+      @   requires name != null && type != null && quantity > 0 && minimumStockLevel >= 0
+      @            && (assetCode == null || assetCode.longValue() >= 0);
+      @   requires (\forall int i; 0 <= i && i < items.size(); items.get(i) != null);
+      @   old nullable ItemEntity existing = assetCode != null
+      @       ? findByCodeOrNull(assetCode.longValue()) : findByNameOrNull(name);
+      @   requires existing != null && quantity > Integer.MAX_VALUE - existing.quantity;
+      @   assignable \nothing;
       @   signals_only OperationErrorException;
       @*/
     public ItemEntity createItem(String name, int quantity, int minimumStockLevel, String type,
@@ -157,7 +166,6 @@ public class ItemService {
             items.add(item);
         }
 
-        item.setAvailable(true);
         return item;
     }
 
@@ -200,11 +208,9 @@ public class ItemService {
     // Sem contrato: com parâmetro Integer e escrita no heap, o ESC do OpenJML 21.0.29 prova qualquer coisa.
     // Por isso a versão verificada abaixo recebe int + flag.
     public /*@ skipesc @*/ ItemEntity updateItem(long id, /*@ nullable @*/ String name, /*@ nullable @*/ String type,
-                                 /*@ nullable @*/ Long assetCode, /*@ nullable @*/ Integer minimumStockLevel,
-                                 /*@ nullable @*/ Integer quantity) {
+                                 /*@ nullable @*/ Long assetCode, /*@ nullable @*/ Integer minimumStockLevel) {
         return updateItem(id, name, type, assetCode,
-                minimumStockLevel != null, minimumStockLevel != null ? minimumStockLevel : 0,
-                quantity != null, quantity != null ? quantity : 0);
+                minimumStockLevel != null, minimumStockLevel != null ? minimumStockLevel : 0);
     }
 
     /*@ public exceptional_behavior
@@ -216,14 +222,14 @@ public class ItemService {
       @   requires (\forall int i; 0 <= i && i < items.size(); items.get(i) != null);
       @   requires (\exists int i; 0 <= i && i < items.size(); items.get(i).id == id);
       @   requires (assetCode != null && assetCode.longValue() < 0)
-      @            || (hasMinimumStockLevel && minimumStockLevel < 0) || (hasQuantity && quantity < 0);
+      @            || (hasMinimumStockLevel && minimumStockLevel < 0);
       @   assignable \nothing;
       @   signals_only OperationErrorException;
       @ also public exceptional_behavior
       @   requires (\forall int i; 0 <= i && i < items.size(); items.get(i) != null);
       @   requires (\exists int i; 0 <= i && i < items.size(); items.get(i).id == id);
       @   requires (assetCode == null || assetCode.longValue() >= 0)
-      @            && (!hasMinimumStockLevel || minimumStockLevel >= 0) && (!hasQuantity || quantity >= 0);
+      @            && (!hasMinimumStockLevel || minimumStockLevel >= 0);
       @   requires assetCode != null;
       @   old ItemEntity target = findById(id);
       @   old nullable ItemEntity other = findByCodeOrNull(assetCode.longValue());
@@ -234,12 +240,12 @@ public class ItemService {
       @   requires (\forall int i; 0 <= i && i < items.size(); items.get(i) != null);
       @   requires (\exists int i; 0 <= i && i < items.size(); items.get(i).id == id);
       @   requires (assetCode == null || assetCode.longValue() >= 0)
-      @            && (!hasMinimumStockLevel || minimumStockLevel >= 0) && (!hasQuantity || quantity >= 0);
+      @            && (!hasMinimumStockLevel || minimumStockLevel >= 0);
       @   old ItemEntity target = findById(id);
       @   old nullable ItemEntity other = assetCode != null ? findByCodeOrNull(assetCode.longValue()) : null;
       @   requires other == null || other == target;
       @   assignable target.name, target.type, target.hasAssetCode, target.assetCode,
-      @              target.minimumStockLevel, target.quantity, target.updatedAt;
+      @              target.minimumStockLevel, target.updatedAt;
       @   ensures \result == target;
       @   ensures (name != null && !\old(Search.isBlank(name))) ? target.name == name : target.name == \old(target.name);
       @   ensures (type != null && !\old(Search.isBlank(type))) ? target.type == type : target.type == \old(target.type);
@@ -247,16 +253,17 @@ public class ItemService {
       @   ensures assetCode == null ==> target.hasAssetCode == \old(target.hasAssetCode)
       @                                 && target.assetCode == \old(target.assetCode);
       @   ensures target.minimumStockLevel == (hasMinimumStockLevel ? minimumStockLevel : \old(target.minimumStockLevel));
-      @   ensures target.quantity == (hasQuantity ? quantity : \old(target.quantity));
+      @   ensures target.quantity == \old(target.quantity);
       @*/
     public ItemEntity updateItem(long id, /*@ nullable @*/ String name, /*@ nullable @*/ String type,
-                                 /*@ nullable @*/ Long assetCode, boolean hasMinimumStockLevel, int minimumStockLevel,
-                                 boolean hasQuantity, int quantity) {
+                                 /*@ nullable @*/ Long assetCode, boolean hasMinimumStockLevel, int minimumStockLevel) {
         ItemEntity item = findById(id);
         // Calculadas antes dos setters: depois de uma escrita no heap o ESC não liga isBlank ao \old do contrato.
         boolean changeName = name != null && !Search.isBlank(name);
         boolean changeType = type != null && !Search.isBlank(type);
-        validateUpdateValues(assetCode, hasMinimumStockLevel, minimumStockLevel, hasQuantity, quantity);
+
+        validateUpdateValues(assetCode, hasMinimumStockLevel, minimumStockLevel);
+
         if (assetCode != null) {
             requireNoOtherWithCode(findByCodeOrNull(assetCode), item);
         }
@@ -272,9 +279,6 @@ public class ItemService {
         }
         if (hasMinimumStockLevel) {
             item.setMinimumStockLevel(minimumStockLevel);
-        }
-        if (hasQuantity) {
-            item.setQuantity(quantity);
         }
 
         item.setUpdatedAt(LocalDateTime.now());
@@ -352,6 +356,7 @@ public class ItemService {
 
     //@ public normal_behavior
     //@   ensures \result <==> item.getQuantity() <= item.getMinimumStockLevel();
+    //@   ensures \result == item.lowStock;
     public /*@ pure @*/ boolean isLowStock(ItemEntity item) {
         return item.getQuantity() <= item.getMinimumStockLevel();
     }
@@ -507,18 +512,17 @@ public class ItemService {
     // Os throws de updateItem ficam em métodos separados: lançados direto, o ESC esquece o conteúdo de items.
     /*@ private normal_behavior
       @   requires (assetCode == null || assetCode.longValue() >= 0)
-      @            && (!hasMinimumStockLevel || minimumStockLevel >= 0) && (!hasQuantity || quantity >= 0);
+      @            && (!hasMinimumStockLevel || minimumStockLevel >= 0);
       @   assignable \nothing;
       @ also private exceptional_behavior
       @   requires (assetCode != null && assetCode.longValue() < 0)
-      @            || (hasMinimumStockLevel && minimumStockLevel < 0) || (hasQuantity && quantity < 0);
+      @            || (hasMinimumStockLevel && minimumStockLevel < 0);
       @   assignable \nothing;
       @   signals_only OperationErrorException;
       @*/
     private static void validateUpdateValues(/*@ nullable @*/ Long assetCode, boolean hasMinimumStockLevel,
-                                             int minimumStockLevel, boolean hasQuantity, int quantity) {
-        if ((assetCode != null && assetCode < 0) || (hasMinimumStockLevel && minimumStockLevel < 0)
-                || (hasQuantity && quantity < 0)) {
+                                             int minimumStockLevel) {
+        if ((assetCode != null && assetCode < 0) || (hasMinimumStockLevel && minimumStockLevel < 0)) {
             throw new OperationErrorException("Valores numéricos não podem ser negativos.");
         }
     }

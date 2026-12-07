@@ -68,14 +68,40 @@ public class OperationService {
       @           && target.lastRecord.operation == RecordOperationEnum.CONSUMO;
       @*/
     public boolean toConsume(UserEntity user, long itemId, int quantity) {
-        // Chama ItemEntity.consume direto: o ESC não aplica no chamador o frame de deleteOrConsumeItem (campos do item
-        // buscado) e o resto do método ficava inviável.
-        ItemEntity item = itemService.findById(itemId);
-        boolean lowStockAlert = item.consume(quantity);
+        return consumeItem(user, itemService.findById(itemId), quantity);
+    }
 
-        RecordEntity record = recordService.save(user, item, quantity, RecordOperationEnum.CONSUMO);
-        item.setLastRecord(record);
-
+    /*@ exceptional_behavior
+    @   requires !target.available;
+    @   assignable \nothing;
+    @   signals_only ItemNotActiveException;
+    @ also exceptional_behavior
+    @   requires target.available && quantity > target.quantity;
+    @   assignable \nothing;
+    @   signals_only NotAvailableQuantityException;
+    @ also exceptional_behavior
+    @   requires target.available && quantity <= target.quantity && quantity <= 0;
+    @   assignable \nothing;
+    @   signals_only OperationErrorException;
+    @ also normal_behavior
+    @   requires target.available && 0 < quantity && quantity <= target.quantity;
+    @   requires recordService.nextId < Long.MAX_VALUE;
+    @   assignable target.quantity, target.available, target.lastRecord,
+    @              recordService.nextId, recordService.records.values;
+    @   ensures target.quantity == \old(target.quantity) - quantity;
+    @   ensures target.available == (target.quantity > 0);
+    @   ensures \result <==> (\old(target.quantity) > target.minimumStockLevel
+    @                          && target.quantity <= target.minimumStockLevel);
+    @   ensures \fresh(target.lastRecord) && recordService.records.contains(target.lastRecord);
+    @   ensures recordService.records.size() == \old(recordService.records.size()) + 1;
+    @   ensures target.lastRecord.item == target && target.lastRecord.user == user;
+    @   ensures target.lastRecord.quantity == quantity
+    @           && target.lastRecord.operation == RecordOperationEnum.CONSUMO;
+    @*/
+    /*@ inline final @*/ boolean consumeItem(UserEntity user, ItemEntity target, int quantity) {
+        boolean lowStockAlert = target.consume(quantity);
+        RecordEntity record = recordService.save(user, target, quantity, RecordOperationEnum.CONSUMO);
+        target.setLastRecord(record);
         return lowStockAlert;
     }
 
@@ -108,7 +134,7 @@ public class OperationService {
       @   old nullable ItemEntity existing = assetCode != null ? itemService.findByCodeOrNull(assetCode.longValue())
       @                                                        : itemService.findByNameOrNull(name);
       @   requires existing != null;
-      @   requires quantity < Integer.MAX_VALUE - existing.quantity;
+      @   requires quantity <= Integer.MAX_VALUE - existing.quantity;
       @   requires recordService.nextId < Long.MAX_VALUE;
       @   assignable existing.quantity, existing.available, existing.updatedAt, existing.lastRecord,
       @              recordService.nextId, recordService.records.values;
@@ -118,6 +144,17 @@ public class OperationService {
       @   ensures existing.quantity == \old(existing.quantity) + quantity && existing.available;
       @   ensures \result.user == user && \result.quantity == quantity
       @           && \result.operation == RecordOperationEnum.CADASTRO;
+      @   signals_only OperationErrorException;
+      @ also public exceptional_behavior
+      @   requires name != null && type != null && quantity > 0 && minimumStockLevel >= 0
+      @            && (assetCode == null || assetCode.longValue() >= 0);
+      @   requires (\forall int i; 0 <= i && i < itemService.items.size(); itemService.items.get(i) != null);
+      @   old nullable ItemEntity existing = assetCode != null
+      @       ? itemService.findByCodeOrNull(assetCode.longValue())
+      @       : itemService.findByNameOrNull(name);
+      @   requires existing != null;
+      @   requires quantity > Integer.MAX_VALUE - existing.quantity;
+      @   assignable \nothing;
       @   signals_only OperationErrorException;
       @*/
     public RecordEntity toRegister(String name, int quantity, int minimumStockLevel, String type,
@@ -139,34 +176,43 @@ public class OperationService {
 
     /** Exclusão lógica: zera a quantidade e torna o item indisponível, mantendo o histórico. */
     /*@ public exceptional_behavior
-      @   requires (\forall int i; 0 <= i && i < itemService.items.size(); itemService.items.get(i) != null);
-      @   requires (\forall int i; 0 <= i && i < itemService.items.size(); itemService.items.get(i).id != itemId);
-      @   assignable \nothing;
-      @   signals_only EntityNotFoundException;
-      @ also public normal_behavior
-      @   requires (\forall int i; 0 <= i && i < itemService.items.size(); itemService.items.get(i) != null);
-      @   requires (\exists int i; 0 <= i && i < itemService.items.size(); itemService.items.get(i).id == itemId);
-      @   requires recordService.nextId < Long.MAX_VALUE;
-      @   old ItemEntity target = itemService.findById(itemId);
-      @   assignable recordService.nextId, recordService.records.values,
-      @              target.lastRecord, target.quantity, target.available;
-      @   ensures \fresh(\result) && recordService.records.contains(\result);
-      @   ensures recordService.records.size() == \old(recordService.records.size()) + 1;
-      @   ensures \result.id == \old(recordService.nextId) && recordService.nextId == \old(recordService.nextId) + 1;
-      @   ensures \result.item == target && \result.user == user;
-      @   ensures \result.quantity == \old(target.quantity) && \result.operation == RecordOperationEnum.EXCLUSAO;
-      @   ensures target.lastRecord == \result;
-      @   ensures target.quantity == 0 && !target.available;
-      @*/
+    @   requires (\forall int i; 0 <= i && i < itemService.items.size(); itemService.items.get(i) != null);
+    @   requires (\forall int i; 0 <= i && i < itemService.items.size(); itemService.items.get(i).id != itemId);
+    @   assignable \nothing;
+    @   signals_only EntityNotFoundException;
+    @ also public exceptional_behavior
+    @   requires (\forall int i; 0 <= i && i < itemService.items.size(); itemService.items.get(i) != null);
+    @   requires (\exists int i; 0 <= i && i < itemService.items.size(); itemService.items.get(i).id == itemId);
+    @   old ItemEntity target = itemService.findById(itemId);
+    @   requires !target.available;
+    @   assignable \nothing;
+    @   signals_only ItemNotActiveException;
+    @ also public normal_behavior
+    @   requires (\forall int i; 0 <= i && i < itemService.items.size(); itemService.items.get(i) != null);
+    @   requires (\exists int i; 0 <= i && i < itemService.items.size(); itemService.items.get(i).id == itemId);
+    @   requires recordService.nextId < Long.MAX_VALUE;
+    @   old ItemEntity target = itemService.findById(itemId);
+    @   requires target.available;
+    @   assignable recordService.nextId, recordService.records.values,
+    @              target.lastRecord, target.quantity, target.available;
+    @   ensures \fresh(\result) && recordService.records.contains(\result);
+    @   ensures recordService.records.size() == \old(recordService.records.size()) + 1;
+    @   ensures \result.id == \old(recordService.nextId) && recordService.nextId == \old(recordService.nextId) + 1;
+    @   ensures \result.item == target && \result.user == user;
+    @   ensures \result.quantity == \old(target.quantity) && \result.operation == RecordOperationEnum.EXCLUSAO;
+    @   ensures target.lastRecord == \result;
+    @   ensures target.quantity == 0 && !target.available;
+    @*/
     public RecordEntity toDelete(long itemId, UserEntity user) {
         ItemEntity item = itemService.findById(itemId);
+        if (!item.isAvailable()) {
+            throw new ItemNotActiveException();
+        }
 
-        RecordEntity record = recordService.save(user, item, item.getQuantity(), RecordOperationEnum.EXCLUSAO);
+        RecordEntity record = recordService.save(
+                user, item, item.getQuantity(), RecordOperationEnum.EXCLUSAO);
         item.setLastRecord(record);
-
         item.setQuantity(0);
-        item.setAvailable(false);
-
         return record;
     }
 }

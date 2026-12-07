@@ -16,8 +16,10 @@ public class ItemEntity implements Identifiable {
      */
     private /*@ spec_public @*/ long assetCode;
     private /*@ spec_public @*/ boolean hasAssetCode;
-    private /*@ spec_public @*/ int quantity;
-    private /*@ spec_public @*/ int minimumStockLevel;
+    //@ public model boolean lowStock;
+    private /*@ spec_public @*/ int quantity; //@ in lowStock;
+    private /*@ spec_public @*/ int minimumStockLevel; //@ in lowStock;
+    //@ public represents lowStock = quantity <= minimumStockLevel;
     private /*@ spec_public @*/ String type;
     private final LocalDateTime createdAt;
     private /*@ spec_public @*/ LocalDateTime updatedAt;
@@ -26,7 +28,8 @@ public class ItemEntity implements Identifiable {
     private /*@ spec_public nullable @*/ RecordEntity lastRecord;
 
     //@ public invariant quantity >= 0;
-    //@ public invariant minimumStockLevel >= 0; 
+    //@ public invariant available <==> (quantity > 0);
+    //@ public invariant minimumStockLevel >= 0;
 
     /*@ public normal_behavior
       @   requires quantity >= 0 && minimumStockLevel >= 0;
@@ -34,7 +37,7 @@ public class ItemEntity implements Identifiable {
       @   ensures this.quantity == quantity && this.minimumStockLevel == minimumStockLevel;
       @   ensures this.hasAssetCode == (assetCode != null);
       @   ensures assetCode != null ==> this.assetCode == assetCode.longValue();
-      @   ensures this.available;
+      @   ensures this.available == (quantity > 0);
       @   ensures this.lastRecord == null;
       @*/
     public /*@ pure @*/ ItemEntity(long id, String name, /*@ nullable @*/ Long assetCode, int quantity, int minimumStockLevel,
@@ -47,7 +50,7 @@ public class ItemEntity implements Identifiable {
         this.createdBy = createdBy;
         this.createdAt = LocalDateTime.now();
         this.updatedAt = this.createdAt;
-        this.available = true;
+        this.available = quantity > 0;
         // Chamado por último: antes disso createdBy ainda é null e o ESC assume os campos non-null de this na chamada.
         setAssetCode(assetCode);
     }
@@ -84,9 +87,12 @@ public class ItemEntity implements Identifiable {
 
     //@ public normal_behavior
     //@     requires quantity >= 0;
-    //@     assignable this.quantity;
+    //@     assignable this.quantity, this.available;
     //@     ensures this.quantity == quantity;
-    public void setQuantity(int quantity) { this.quantity = quantity; }
+    public void setQuantity(int quantity) {
+        this.quantity = quantity;
+        this.available = quantity > 0;
+    }
 
     //@ public normal_behavior
     //@     ensures \result == minimumStockLevel;
@@ -118,11 +124,6 @@ public class ItemEntity implements Identifiable {
     //@     ensures \result == available;
     public /*@ pure @*/ boolean isAvailable() { return available; }
 
-    //@ public normal_behavior
-    //@     assignable this.available;
-    //@     ensures this.available == available;
-    public void setAvailable(boolean available) { this.available = available; }
-
     public UserEntity getCreatedBy() { return createdBy; }
 
     //@ public normal_behavior
@@ -138,17 +139,17 @@ public class ItemEntity implements Identifiable {
     // com 'assignable item.campo' (item recebido como parâmetro) o chamador fica inviável.
     /*@ public normal_behavior
       @   requires amount > 0;
-      @   requires amount < Integer.MAX_VALUE - quantity;
+      @   requires amount <= Integer.MAX_VALUE - quantity;
       @   assignable this.quantity, this.available;
       @   ensures quantity == \old(quantity) + amount;
       @   ensures available;
       @ also public exceptional_behavior
-      @   requires amount <= 0;
+      @   requires amount <= 0 || amount > Integer.MAX_VALUE - quantity;
       @   assignable \nothing;
       @   signals_only OperationErrorException;
       @*/
     public void increaseQuantity(int amount) {
-        if (amount <= 0) {
+        if (amount <= 0 || amount > Integer.MAX_VALUE - quantity) {
             throw new OperationErrorException();
         }
         quantity = quantity + amount;
@@ -157,12 +158,12 @@ public class ItemEntity implements Identifiable {
 
     /*@ public normal_behavior
       @   requires amount > 0;
-      @   requires amount < Integer.MAX_VALUE - quantity;
+      @   requires amount <= Integer.MAX_VALUE - quantity;
       @   assignable this.quantity, this.available, this.updatedAt;
       @   ensures quantity == \old(quantity) + amount;
       @   ensures available;
       @ also public exceptional_behavior
-      @   requires amount <= 0;
+      @   requires amount <= 0 || amount > Integer.MAX_VALUE - quantity;
       @   assignable \nothing;
       @   signals_only OperationErrorException;
       @*/
@@ -194,6 +195,7 @@ public class ItemEntity implements Identifiable {
         if (amount > quantity) {
             throw new OperationErrorException("Não há itens disponiveis suficientes para realizar a exclusão.");
         }
+        //@ assert 0 < amount && amount <= quantity;
         quantity = quantity - amount;
         if (quantity == 0) {
             available = false;

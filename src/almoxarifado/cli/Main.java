@@ -167,8 +167,7 @@ public class Main {
                 long id = readLong("Id do item: ");
                 System.out.println("(deixe vazio para não alterar)");
                 ItemEntity item = itemService.updateItem(id, prompt("Nome: "), prompt("Tipo: "),
-                        readOptionalLong("Código patrimonial: "), readOptionalInt("Estoque mínimo: "),
-                        readOptionalInt("Quantidade: "));
+                        readOptionalLong("Código patrimonial: "), readOptionalInt("Estoque mínimo: "));
                 System.out.println("Atualizado: " + item);
             }
             case "14" -> {
