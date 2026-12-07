@@ -100,14 +100,15 @@ public class OperationService {
         return lowStockAlert;
     }
 
+    // O item achado por código continua 'behavior' (ver ItemService.createItem).
     /*@ public exceptional_behavior
-      @   requires name == null || type == null || quantity <= 0 || minimumStockLevel < 0
-      @            || (assetCode != null && assetCode.longValue() < 0);
+      @   requires name == null || Search.isBlank(name) || type == null || Search.isBlank(type)
+      @            || quantity <= 0 || minimumStockLevel < 0 || (assetCode != null && assetCode.longValue() < 0);
       @   assignable \nothing;
       @   signals_only OperationErrorException;
-      @ also public behavior
-      @   requires name != null && type != null && quantity > 0 && minimumStockLevel >= 0
-      @            && (assetCode == null || assetCode.longValue() >= 0);
+      @ also public normal_behavior
+      @   requires name != null && !Search.isBlank(name) && type != null && !Search.isBlank(type)
+      @            && quantity > 0 && minimumStockLevel >= 0 && (assetCode == null || assetCode.longValue() >= 0);
       @   old nullable ItemEntity existing = assetCode != null ? itemService.findByCodeOrNull(assetCode.longValue())
       @                                                        : itemService.findByNameOrNull(name);
       @   requires existing == null;
@@ -120,12 +121,27 @@ public class OperationService {
       @   ensures \result.item.quantity == quantity && \result.item.lastRecord == \result;
       @   ensures \result.user == user && \result.quantity == quantity
       @           && \result.operation == RecordOperationEnum.CADASTRO;
-      @   signals_only OperationErrorException;
+      @ also public normal_behavior
+      @   requires name != null && !Search.isBlank(name) && type != null && !Search.isBlank(type)
+      @            && quantity > 0 && minimumStockLevel >= 0 && (assetCode == null || assetCode.longValue() >= 0);
+      @   requires assetCode == null;
+      @   old nullable ItemEntity existing = itemService.findByNameOrNull(name);
+      @   requires existing != null;
+      @   requires quantity <= Integer.MAX_VALUE - existing.quantity;
+      @   requires recordService.nextId < Long.MAX_VALUE;
+      @   assignable existing.quantity, existing.available, existing.updatedAt, existing.lastRecord,
+      @              recordService.nextId, recordService.records.values;
+      @   ensures \fresh(\result) && recordService.records.contains(\result);
+      @   ensures recordService.records.size() == \old(recordService.records.size()) + 1;
+      @   ensures \result.item == existing && existing.lastRecord == \result;
+      @   ensures existing.quantity == \old(existing.quantity) + quantity && existing.available;
+      @   ensures \result.user == user && \result.quantity == quantity
+      @           && \result.operation == RecordOperationEnum.CADASTRO;
       @ also public behavior
-      @   requires name != null && type != null && quantity > 0 && minimumStockLevel >= 0
-      @            && (assetCode == null || assetCode.longValue() >= 0);
-      @   old nullable ItemEntity existing = assetCode != null ? itemService.findByCodeOrNull(assetCode.longValue())
-      @                                                        : itemService.findByNameOrNull(name);
+      @   requires name != null && !Search.isBlank(name) && type != null && !Search.isBlank(type)
+      @            && quantity > 0 && minimumStockLevel >= 0 && (assetCode == null || assetCode.longValue() >= 0);
+      @   requires assetCode != null;
+      @   old nullable ItemEntity existing = itemService.findByCodeOrNull(assetCode.longValue());
       @   requires existing != null;
       @   requires quantity <= Integer.MAX_VALUE - existing.quantity;
       @   requires recordService.nextId < Long.MAX_VALUE;
@@ -139,8 +155,8 @@ public class OperationService {
       @           && \result.operation == RecordOperationEnum.CADASTRO;
       @   signals_only OperationErrorException;
       @ also public exceptional_behavior
-      @   requires name != null && type != null && quantity > 0 && minimumStockLevel >= 0
-      @            && (assetCode == null || assetCode.longValue() >= 0);
+      @   requires name != null && !Search.isBlank(name) && type != null && !Search.isBlank(type)
+      @            && quantity > 0 && minimumStockLevel >= 0 && (assetCode == null || assetCode.longValue() >= 0);
       @   old nullable ItemEntity existing = assetCode != null
       @       ? itemService.findByCodeOrNull(assetCode.longValue())
       @       : itemService.findByNameOrNull(name);
