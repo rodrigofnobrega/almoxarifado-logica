@@ -24,7 +24,11 @@ public class ItemEntity {
     private final UserEntity createdBy;
     private /*@ spec_public nullable @*/ RecordEntity lastRecord;
 
+    //@ public invariant quantity >= 0;
+    //@ public invariant minimumStockLevel >= 0; 
+
     /*@ public normal_behavior
+      @   requires quantity >= 0 && minimumStockLevel >= 0;
       @   ensures this.id == id && this.name == name && this.type == type;
       @   ensures this.quantity == quantity && this.minimumStockLevel == minimumStockLevel;
       @   ensures this.hasAssetCode == (assetCode != null);
@@ -79,6 +83,7 @@ public class ItemEntity {
     public /*@ pure @*/ int getQuantity() { return quantity; }
 
     //@ public normal_behavior
+    //@     requires quantity >= 0;
     //@     assignable this.quantity;
     //@     ensures this.quantity == quantity;
     public void setQuantity(int quantity) { this.quantity = quantity; }
@@ -88,6 +93,7 @@ public class ItemEntity {
     public /*@ pure @*/ int getMinimumStockLevel() { return minimumStockLevel; }
 
     //@ public normal_behavior
+    //@     requires minimumStockLevel >= 0;
     //@     assignable this.minimumStockLevel;
     //@     ensures this.minimumStockLevel == minimumStockLevel;
     public void setMinimumStockLevel(int minimumStockLevel) { this.minimumStockLevel = minimumStockLevel; }
