@@ -9,7 +9,7 @@ public class RequestEntity implements Identifiable {
     //@ public represents identifier = id;
     private /*@ spec_public @*/ RequestStatusEnum status;
     private final /*@ spec_public @*/ String description;
-    private final LocalDateTime createdAt;
+    private final /*@ spec_public @*/ LocalDateTime createdAt;
     private /*@ spec_public @*/ LocalDateTime updatedAt;
     private final /*@ spec_public @*/ int quantity;
     private /*@ spec_public nullable @*/ String adminComment;
@@ -63,11 +63,17 @@ public class RequestEntity implements Identifiable {
         }
     }
 
-    public String getDescription() { return description; }
+    //@ public normal_behavior
+    //@     ensures \result == description;
+    public /*@ pure @*/ String getDescription() { return description; }
 
-    public LocalDateTime getCreatedAt() { return createdAt; }
+    //@ public normal_behavior
+    //@     ensures \result == createdAt;
+    public /*@ pure @*/ LocalDateTime getCreatedAt() { return createdAt; }
 
-    public LocalDateTime getUpdatedAt() { return updatedAt; }
+    //@ public normal_behavior
+    //@     ensures \result == updatedAt;
+    public /*@ pure @*/ LocalDateTime getUpdatedAt() { return updatedAt; }
 
     //@ public normal_behavior
     //@     assignable this.updatedAt;

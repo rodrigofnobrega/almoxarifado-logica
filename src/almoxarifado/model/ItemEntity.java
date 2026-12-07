@@ -21,10 +21,10 @@ public class ItemEntity implements Identifiable {
     private /*@ spec_public @*/ int minimumStockLevel; //@ in lowStock;
     //@ public represents lowStock = quantity <= minimumStockLevel;
     private /*@ spec_public @*/ String type;
-    private final LocalDateTime createdAt;
+    private final /*@ spec_public @*/ LocalDateTime createdAt;
     private /*@ spec_public @*/ LocalDateTime updatedAt;
     private /*@ spec_public @*/ boolean available;
-    private final UserEntity createdBy;
+    private final /*@ spec_public @*/ UserEntity createdBy;
     private /*@ spec_public nullable @*/ RecordEntity lastRecord;
 
     //@ public invariant quantity >= 0;
@@ -108,16 +108,22 @@ public class ItemEntity implements Identifiable {
     //@     ensures this.minimumStockLevel == minimumStockLevel;
     public void setMinimumStockLevel(int minimumStockLevel) { this.minimumStockLevel = minimumStockLevel; }
 
-    public String getType() { return type; }
+    //@ public normal_behavior
+    //@     ensures \result == type;
+    public /*@ pure @*/ String getType() { return type; }
 
     //@ public normal_behavior
     //@     assignable this.type;
     //@     ensures this.type == type;
     public void setType(String type) { this.type = type; }
 
-    public LocalDateTime getCreatedAt() { return createdAt; }
+    //@ public normal_behavior
+    //@     ensures \result == createdAt;
+    public /*@ pure @*/ LocalDateTime getCreatedAt() { return createdAt; }
 
-    public LocalDateTime getUpdatedAt() { return updatedAt; }
+    //@ public normal_behavior
+    //@     ensures \result == updatedAt;
+    public /*@ pure @*/ LocalDateTime getUpdatedAt() { return updatedAt; }
 
     //@ public normal_behavior
     //@     assignable this.updatedAt;
@@ -128,7 +134,9 @@ public class ItemEntity implements Identifiable {
     //@     ensures \result == available;
     public /*@ pure @*/ boolean isAvailable() { return available; }
 
-    public UserEntity getCreatedBy() { return createdBy; }
+    //@ public normal_behavior
+    //@     ensures \result == createdBy;
+    public /*@ pure @*/ UserEntity getCreatedBy() { return createdBy; }
 
     //@ public normal_behavior
     //@     ensures \result == lastRecord;

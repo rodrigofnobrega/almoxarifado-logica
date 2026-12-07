@@ -5,7 +5,8 @@ import java.util.Locale;
 
 /** Busca textual sem acento e sem diferenciar maiúsculas (porta do StringUtil.deaccent da API). */
 final class Search {
-    private Search() {
+    //@ private normal_behavior
+    private /*@ pure @*/ Search() {
     }
 
     // Pode lançar: o String.jml do OpenJML não especifica replaceAll (está como FIXME).
