@@ -112,6 +112,12 @@ public class SelfCheck {
         assert papel.getQuantity() == Integer.MAX_VALUE && papel.getLastRecord() == ultimaEntrada;
         assert records.findByItem(papel.getId()).size() == 5;
 
+        // Ativar quem já está ativo ou desativar duas vezes é erro de operação, não de usuário inexistente.
+        assertThrows(OperationErrorException.class, () -> users.activateUser(joao.getId()));
+        users.disableUser(maria.getId());
+        assertThrows(OperationErrorException.class, () -> users.disableUser(maria.getId()));
+        assert joao.isActive() && !maria.isActive();
+
         System.out.println("SelfCheck OK");
     }
 

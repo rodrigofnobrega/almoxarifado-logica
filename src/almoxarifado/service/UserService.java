@@ -257,7 +257,7 @@ public class UserService {
       @   old UserEntity target = findById(id);
       @   requires !target.active;
       @   assignable \nothing;
-      @   signals_only EntityNotFoundException;
+      @   signals_only OperationErrorException;
       @ also public normal_behavior
       @   requires (\exists int i; 0 <= i && i < users.size(); users.get(i).id == id);
       @   old UserEntity target = findById(id);
@@ -268,7 +268,7 @@ public class UserService {
     public void disableUser(long id) {
         UserEntity user = findById(id);
         if (!user.isActive()) {
-            throw new EntityNotFoundException("O usuário já está desativado.");
+            throw new OperationErrorException("O usuário já está desativado.");
         }
         user.setActive(false);
     }
@@ -282,7 +282,7 @@ public class UserService {
       @   old UserEntity target = findById(id);
       @   requires target.active;
       @   assignable \nothing;
-      @   signals_only EntityNotFoundException;
+      @   signals_only OperationErrorException;
       @ also public normal_behavior
       @   requires (\exists int i; 0 <= i && i < users.size(); users.get(i).id == id);
       @   old UserEntity target = findById(id);
@@ -293,7 +293,7 @@ public class UserService {
     public void activateUser(long id) {
         UserEntity user = findById(id);
         if (user.isActive()) {
-            throw new EntityNotFoundException("O usuário já está ativo.");
+            throw new OperationErrorException("O usuário já está ativo.");
         }
         user.setActive(true);
     }
