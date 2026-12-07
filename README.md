@@ -101,6 +101,12 @@ contrato é inviável (o que deixaria a prova vácua), acrescente `-checkFeasibi
 lenta (`toRegister` sozinho passa de 15 minutos), e a checagem de viabilidade de `Search.isBlank`,
 `ItemService.findAllItems` e `RecordService.findAll` pode terminar em TIMEOUT, mesmo com a prova em si passando.
 
+Nas buscas com texto (`ItemService.findAllItems`, `RecordService.findAll` e `UserService.findAll`), o contrato garante
+que o resultado é novo, não é maior que a lista e só contém elementos dela, mas não diz que eles batem com a busca.
+O ESC trata `Search.matchesAllTokens` como função do heap e, depois de `result.add`, perde a ligação entre a chamada no
+código e a chamada no contrato. Marcar o método como `no_state` não é aceito (ele chama métodos `pure` de `String`), e
+`reads \nothing` não resolve o laço e não se prova, porque as especificações do JDK leem `\everything`.
+
 ## Materiais da apresentação
 
 - [Slides em PDF](docs/apresentacao/almoxarifado-jml.pdf) e [fonte LaTeX](docs/apresentacao/main.tex). Para recompilar com o tema Terminal, execute `latexmk -xelatex main.tex` em `docs/apresentacao/`.
