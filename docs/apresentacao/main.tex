@@ -5,7 +5,7 @@
 \documentclass[aspectratio=169,10pt]{beamer}
 \usetheme[nosectionpages]{terminal}
 \usepackage{booktabs}
-\usetikzlibrary{arrows.meta}
+\usetikzlibrary{arrows.meta,fit,positioning,shapes.multipart}
 \terminalfootprefix{JML}
 \terminalwindow{almoxarifado.java}
 \terminalshell{\$ java -ea -cp out SelfCheck\\SelfCheck OK}
@@ -23,6 +23,32 @@
 \end{frame}
 
 \section{Domínio}
+\begin{frame}{Que problema o sistema resolve?}
+\begin{tbox}{Almoxarifado CLI}
+Controle do material de um almoxarifado pela linha de comando, em Java puro e com os dados em memória.
+\end{tbox}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.48\textwidth}
+\textbf{Usuário}
+\begin{itemize}
+\item consulta os itens em estoque
+\item pede material ao almoxarifado
+\item acompanha e cancela os próprios pedidos
+\end{itemize}
+\end{column}
+\begin{column}{.48\textwidth}
+\textbf{Administrador}
+\begin{itemize}
+\item cadastra, repõe, consome e exclui itens
+\item aceita ou recusa pedidos
+\item gerencia usuários e consulta o histórico
+\end{itemize}
+\end{column}
+\end{columns}
+\medskip\small O saldo nunca fica negativo, toda movimentação vira registro e cruzar o estoque mínimo gera aviso. O trabalho especifica essas regras em JML e as verifica com o OpenJML.
+\note{Rodrigo, 40 s. Apresentar os dois papéis e as regras que os contratos vão garantir.}
+\end{frame}
+
 \begin{frame}{Quando o papel sai do estoque?}
 \begin{tbox}{João pede quatro unidades de papel para uma aula}
 \centering
@@ -39,6 +65,71 @@ Administrador aceita & Aceito & \textbf{16} & Entrada e consumo de 4\\
 \end{tbox}
 \medskip Se o próximo pedido for de 100 unidades, a aprovação falha. O saldo fica em 16 e esse novo pedido continua pendente.
 \note{Rodrigo, 55 s. A criação do pedido não reserva material. A aprovação exige saldo disponível no momento da decisão.}
+\end{frame}
+
+\begin{frame}{Como o projeto está organizado?}
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,font=\scriptsize,
+  cls/.style={draw,thick,fill=white,minimum width=2.75cm,minimum height=.55cm,align=center},
+  rel/.style={-{Stealth},thick},
+  agg/.style={{Diamond[open,length=7pt,width=5pt]}-,thick},
+  gen/.style={-{Triangle[open]},thick},
+  pkg/.style={draw,dashed,inner sep=5pt},
+  pkgname/.style={font=\tiny\bfseries,anchor=south west,inner sep=1pt},
+  lbl/.style={font=\tiny,fill=white,inner sep=1pt}]
+\node[cls] (main) at (0,2.45) {Main};
+\node[cls,text width=5.6cm,font=\tiny] (exc) at (5.2,2.45) {EntityNotFound · ItemNotActive · ModifyStatus\\NotAvailableQuantity · OperationError\\PasswordInvalid · UnauthorizedAccess};
+\node[cls] (rte) at (9.6,2.45) {RuntimeException};
+\node[pkgname] at (exc.north west) {exception (sufixo Exception)};
+\node[pkgname] at (main.north west) {cli};
+\draw[gen] (exc)--(rte);
+\node[cls] (us) at (0,0) {UserService};
+\node[cls] (is) at (3.2,0) {ItemService};
+\node[cls] (rs) at (6.4,0) {RecordService};
+\node[cls] (qs) at (9.6,0) {RequestService};
+\node[cls] (os) at (4.8,1.1) {OperationService};
+\node[cls] (se) at (9.6,1.1) {«utility» Search};
+\node[pkg,fit=(us)(qs)(os)(se)] (svc) {};
+\node[pkgname] at (svc.north west) {service};
+\draw[rel] (4,.825)--(4,.275);
+\draw[rel] (5.6,.825)--(5.6,.275);
+\draw[rel] (qs.north west)--(os.south east);
+\draw[rel] (10.2,-.275)--(10.2,-.75)-|(3.9,-.275);
+\node[cls] (ue) at (0,-1.45) {UserEntity};
+\node[cls] (ie) at (3.2,-1.45) {ItemEntity};
+\node[cls] (re) at (6.4,-1.45) {RecordEntity};
+\node[cls] (qe) at (9.6,-1.45) {RequestEntity};
+\node[pkg,fit=(ue)(qe)] (mdl) {};
+\node[pkgname] at (mdl.south west) [anchor=north west] {model (detalhes no próximo slide)};
+\foreach \s/\e in {us/ue,is/ie,rs/re,qs/qe}
+  \draw[agg] ([xshift=-.4cm]\s.south)--node[lbl,pos=.8,left]{0..*}([xshift=-.4cm]\e.north);
+\draw[{Diamond[length=7pt,width=5pt]}-,thick] (main.south)--node[lbl,right]{1 de cada}(main.south|-svc.north);
+\draw[rel] (main.west)--++(-.3,0)|-node[lbl,pos=.25,left]{0..1}(ue.west);
+\end{tikzpicture}
+\par\small Main cria os cinco serviços e guarda o usuário logado. Cada serviço guarda sua coleção em memória. Os serviços de consulta usam Search na busca textual.
+\note{Rodrigo, 45 s. Percorrer de cima para baixo: CLI, serviços, entidades. Destacar que OperationService concentra entrada e consumo de estoque.}
+\end{frame}
+
+\begin{frame}{Quais dados as entidades guardam?}
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,
+  ent/.style={draw,thick,fill=white,rectangle split,rectangle split parts=2,text width=3.15cm,inner xsep=2pt,font=\tiny,anchor=north,align=left},
+  enm/.style={draw,thick,fill=white,align=center,font=\tiny,minimum height=.55cm},
+  real/.style={dashed,thick}]
+\node[draw,thick,align=center,font=\tiny] (idf) at (5.25,2.55) {«interface» \textbf{Identifiable}\\+getId(): long};
+\node[ent] (ue) at (0,1.55) {\centering\textbf{UserEntity}\nodepart{two}-id: long\\-name: String\\-email: String\\-passwordHash: String\\-active: boolean\\-role: Role};
+\node[ent] (ie) at (3.5,1.55) {\centering\textbf{ItemEntity}\nodepart{two}-id: long\\-name: String\\-type: String\\-assetCode: long\\-hasAssetCode: boolean\\-quantity: int\\-minimumStockLevel: int\\-available: boolean\\-createdAt: LocalDateTime\\-updatedAt: LocalDateTime\\-createdBy: UserEntity\\-lastRecord: RecordEntity [0..1]};
+\node[ent] (re) at (7,1.55) {\centering\textbf{RecordEntity}\nodepart{two}-id: long\\-user: UserEntity\\-item: ItemEntity\\-quantity: int\\-operation: RecordOperationEnum\\-date: LocalDateTime};
+\node[ent] (qe) at (10.5,1.55) {\centering\textbf{RequestEntity}\nodepart{two}-id: long\\-status: RequestStatusEnum\\-description: String\\-quantity: int\\-adminComment: String [0..1]\\-user: UserEntity\\-item: ItemEntity\\-decidedBy: UserEntity [0..1]\\-createdAt: LocalDateTime\\-updatedAt: LocalDateTime};
+\foreach \e in {ue,ie,re,qe} \draw[real] (\e.north)--(\e.north|-0,2.05);
+\draw[real] (0,2.05)--(10.5,2.05);
+\draw[real,-{Triangle[open]}] (5.25,2.05)--(idf.south);
+\node[enm,below=.2cm of ue] {«enumeration» \textbf{Role}\\ADMIN · USER};
+\node[enm,below=.2cm of re] {«enumeration» \textbf{RecordOperationEnum}\\CADASTRO · CONSUMO · EXCLUSAO};
+\node[enm,below=.2cm of qe] {«enumeration» \textbf{RequestStatusEnum}\\PENDENTE · ACEITO\\RECUSADO · CANCELADO};
+\end{tikzpicture}
+\par\small As quatro entidades implementam \texttt{Identifiable}. Getters, setters e \texttt{toString} omitidos.
+\note{Rodrigo, 40 s. Mostrar que item, registro e pedido apontam para usuário e item. Os enums fecham os estados possíveis.}
 \end{frame}
 
 \begin{frame}{Quais classes participam da aprovação?}
@@ -67,65 +158,71 @@ Administrador aceita & Aceito & \textbf{16} & Entrada e consumo de 4\\
 
 \section{Contratos}
 \begin{frame}[fragile]{Quatro entidades compartilham um contrato}
-\begin{columns}[T,onlytextwidth]
-\begin{column}{.47\textwidth}
-\begin{tbox}{Identifiable.java}
-\scriptsize
+\begin{tbox}{Código — Identifiable.java}
 \begin{verbatim}
 public interface Identifiable {
-  //@ public model instance long identifier;
-  //@ public instance invariant
-  //@     identifier >= 1;
-
-  //@ public normal_behavior
-  //@     ensures \result == identifier;
-  /*@ pure @*/ long getId();
+    long getId();
 }
 \end{verbatim}
-\end{tbox}\par\strut
-\end{column}
-\begin{column}{.51\textwidth}
-\begin{tbox}{RecordEntity.java — implementação}
-\scriptsize
+\end{tbox}
+\begin{tbox}{Código — RecordEntity.java}
 \begin{verbatim}
 public class RecordEntity implements Identifiable {
-  private final /*@ spec_public @*/ long id;
-      //@ in identifier;
-  //@ public represents identifier = id;
-  ...
-  public /*@ pure @*/ long getId() { return id; }
+    private final long id;
+    ...
+    public long getId() { return id; }
 }
 \end{verbatim}
-\end{tbox}\par\strut
-\end{column}
-\end{columns}
+\end{tbox}
+\small Usuário, item, solicitação e registro implementam \texttt{Identifiable} e devolvem o próprio campo \texttt{id}.
+\note{Rodrigo. Mostrar a interface e uma implementação antes de qualquer anotação.}
+\end{frame}
+
+\begin{frame}[fragile]{Quatro entidades compartilham um contrato}
+\begin{tbox}{Anotação JML — Identifiable.java}
+\begin{verbatim}
+//@ public model instance long identifier;
+//@ public instance invariant identifier >= 1;
+
+//@ public normal_behavior
+//@     ensures \result == identifier;
+/*@ pure @*/ long getId();
+\end{verbatim}
+\end{tbox}
+\begin{tbox}{Anotação JML — RecordEntity.java}
+\begin{verbatim}
+private final /*@ spec_public @*/ long id; //@ in identifier;
+//@ public represents identifier = id;
+\end{verbatim}
+\end{tbox}
 \small Usuário, item, solicitação e registro ligam o identificador abstrato ao próprio campo \texttt{id} com \texttt{represents identifier = id}. Quem chama \texttt{getId()} pode usar a mesma garantia para as quatro classes.
 \note{Rodrigo. Abrir Identifiable e RecordEntity. Mostrar a pós-condição herdada, a representação concreta e o corpo do getter.}
 \end{frame}
 
 \begin{frame}[fragile]{Saldo e disponibilidade andam juntos}
 \begin{columns}[T,onlytextwidth]
-\begin{column}{.53\textwidth}
-\begin{tbox}{Invariantes de ItemEntity}
-\scriptsize
-\begin{verbatim}
-//@ public invariant quantity >= 0;
-//@ public invariant minimumStockLevel >= 0;
-//@ public invariant available <==> (quantity > 0);
-\end{verbatim}
-\end{tbox}\par\strut
-\end{column}
-\begin{column}{.45\textwidth}
-\begin{tbox}{Código que mantém a regra}
-\scriptsize
+\begin{column}{.44\textwidth}
+\begin{tbox}{Código — ItemEntity.setQuantity}
+\footnotesize
 \begin{verbatim}
 public void setQuantity(int quantity) {
     this.quantity = quantity;
     this.available = quantity > 0;
 }
-
+\end{verbatim}
+\end{tbox}\par\strut
+\end{column}
+\begin{column}{.54\textwidth}
+\begin{tbox}{Código — ItemEntity.decreaseQuantity}
+\footnotesize
+\begin{verbatim}
 public void decreaseQuantity(int amount) {
-    ...
+    if (amount <= 0) {
+        throw new OperationErrorException();
+    }
+    if (amount > quantity) {
+        throw new OperationErrorException(...);
+    }
     quantity = quantity - amount;
     if (quantity == 0) {
         available = false;
@@ -135,45 +232,55 @@ public void decreaseQuantity(int amount) {
 \end{tbox}\par\strut
 \end{column}
 \end{columns}
+\small Os dois métodos alteram o saldo e, quando ele chega a zero, também a disponibilidade.
+\note{Rodrigo. Mostrar que o saldo e a disponibilidade são escritos juntos.}
+\end{frame}
+
+\begin{frame}[fragile]{Saldo e disponibilidade andam juntos}
+\begin{tbox}{Anotação JML — invariantes de ItemEntity}
+\begin{verbatim}
+//@ public invariant quantity >= 0;
+//@ public invariant minimumStockLevel >= 0;
+//@ public invariant available <==> (quantity > 0);
+\end{verbatim}
+\end{tbox}
 \small O construtor estabelece a regra. Ao receber zero, \texttt{setQuantity} escreve tanto o saldo quanto a disponibilidade. O \texttt{assignable} do setter permite essas duas escritas.
 \par\medskip\small Com uma unidade em estoque, consumir a última deixa o saldo em zero e o item indisponível.
 \note{Rodrigo, 65 s. Mostrar a relação entre dois campos em todos os estados observáveis e como o construtor estabelece o invariante.}
 \end{frame}
 
 \begin{frame}[fragile]{Quando a reposição deve falhar?}
-\begin{columns}[T,onlytextwidth]
-\begin{column}{.5\textwidth}
-\begin{tbox}{increaseQuantity — trechos dos dois casos}
-\scriptsize
-\begin{verbatim}
-requires amount > 0;
-requires amount <= Integer.MAX_VALUE - quantity;
-ensures quantity == \old(quantity) + amount;
-
-also public exceptional_behavior
-  requires amount <= 0
-        || amount > Integer.MAX_VALUE - quantity;
-  assignable \nothing;
-  signals_only OperationErrorException;
-\end{verbatim}
-\end{tbox}\par\strut
-\end{column}
-\begin{column}{.48\textwidth}
-\begin{tbox}{Código}
-\scriptsize
+\begin{tbox}{Código — ItemEntity.increaseQuantity}
 \begin{verbatim}
 public void increaseQuantity(int amount) {
-  if (amount <= 0
-      || amount > Integer.MAX_VALUE - quantity) {
-    throw new OperationErrorException();
-  }
-  quantity = quantity + amount;
-  available = true;
+    if (amount <= 0 || amount > Integer.MAX_VALUE - quantity) {
+        throw new OperationErrorException();
+    }
+    quantity = quantity + amount;
+    available = true;
 }
 \end{verbatim}
-\end{tbox}\par\strut
-\end{column}
-\end{columns}
+\end{tbox}
+\small A reposição recusa quantidades não positivas e somas que estourariam o \texttt{int}.
+\note{Rodrigo. Ler a condição do if antes de mostrar o contrato.}
+\end{frame}
+
+\begin{frame}[fragile]{Quando a reposição deve falhar?}
+\begin{tbox}{Anotação JML — ItemEntity.increaseQuantity}
+\begin{verbatim}
+/*@ public normal_behavior
+  @   requires amount > 0;
+  @   requires amount <= Integer.MAX_VALUE - quantity;
+  @   assignable this.quantity, this.available;
+  @   ensures quantity == \old(quantity) + amount;
+  @   ensures available;
+  @ also public exceptional_behavior
+  @   requires amount <= 0 || amount > Integer.MAX_VALUE - quantity;
+  @   assignable \nothing;
+  @   signals_only OperationErrorException;
+  @*/
+\end{verbatim}
+\end{tbox}
 \small Com saldo máximo menos um, cabe mais uma unidade. A próxima tentativa deve preservar o saldo e o histórico.
 \note{Rodrigo, 65 s. Na fronteira do int a soma ainda pode ser válida. A ordem do teste preserva saldo e histórico se houver estouro.}
 \end{frame}
@@ -197,14 +304,9 @@ O contrato usa o saldo anterior, \texttt{\detokenize{\old(quantity)}}, para dist
 \end{frame}
 
 \begin{frame}[fragile]{Por que o laço de isBlank funciona?}
-\begin{tbox}{Search.isBlank — propriedade do prefixo e o laço que ela descreve}
-\scriptsize
+\begin{tbox}{Código — Search.isBlank}
 \begin{verbatim}
-static /*@ spec_public pure @*/ boolean isBlank(String text) {
-    //@ maintaining 0 <= i && i <= text.length();
-    //@ maintaining (\forall int k; 0 <= k && k < i;
-    //@                             Character.isWhitespace(text.charAt(k)));
-    //@ decreasing text.length() - i;
+static boolean isBlank(String text) {
     for (int i = 0; i < text.length(); i++) {
         if (!Character.isWhitespace(text.charAt(i))) {
             return false;
@@ -214,67 +316,66 @@ static /*@ spec_public pure @*/ boolean isBlank(String text) {
 }
 \end{verbatim}
 \end{tbox}
+\small O laço percorre a string e retorna falso no primeiro caractere que não é espaço.
+\note{Murilo. Mostrar o laço e o retorno antecipado antes das anotações.}
+\end{frame}
+
+\begin{frame}[fragile]{Por que o laço de isBlank funciona?}
+\begin{tbox}{Anotação JML — Search.isBlank}
+\begin{verbatim}
+/*@ normal_behavior
+  @   ensures \result <==> (\forall int k; 0 <= k && k < text.length();
+  @                          Character.isWhitespace(text.charAt(k)));
+  @*/
+static /*@ spec_public pure @*/ boolean isBlank(String text)
+
+//@ maintaining 0 <= i && i <= text.length();
+//@ maintaining (\forall int k; 0 <= k && k < i;
+//@                             Character.isWhitespace(text.charAt(k)));
+//@ decreasing text.length() - i;
+\end{verbatim}
+\end{tbox}
 \small Ao chegar a \texttt{i}, todos os caracteres anteriores eram espaços. Se encontrar uma letra, o método retorna falso. Se chegar ao fim, o prefixo cobre a string inteira. A string vazia também satisfaz a condição.
 \note{Murilo, 75 s. Usar uma string vazia e outra com espaços seguidos por uma letra. Explicar prefixo, retorno antecipado e terminação.}
 \end{frame}
 
 \begin{frame}[fragile]{Aprovar é uma operação entre objetos}
-\begin{columns}[T,onlytextwidth]
-\begin{column}{.44\textwidth}
-\begin{tbox}{accept — trecho do caso normal}
-\scriptsize
+\begin{tbox}{Código — RequestService.accept}
 \begin{verbatim}
-ensures target.status
-        == RequestStatusEnum.ACEITO
+public boolean accept(long id, String adminComment, UserEntity admin) {
+    RequestEntity request = findById(id, admin);
+    requireAdmin(admin);
+    request.validateStatus(RequestStatusEnum.ACEITO);
+
+    ItemEntity stock = request.getItem();
+    boolean lowStockAlert = operationService.consumeItem(
+            request.getUser(), stock, request.getQuantity());
+
+    request.update(RequestStatusEnum.ACEITO, adminComment, admin);
+    return lowStockAlert;
+}
+\end{verbatim}
+\end{tbox}
+\small A aprovação busca o pedido, confere permissão e status, consome o estoque e só então atualiza o pedido.
+\note{Murilo. Seguir as chamadas na ordem em que acontecem.}
+\end{frame}
+
+\begin{frame}[fragile]{Aprovar é uma operação entre objetos}
+\begin{tbox}{Anotação JML — RequestService.accept, trecho do caso normal}
+\begin{verbatim}
+ensures target.status == RequestStatusEnum.ACEITO
      && target.adminComment == adminComment
      && target.decidedBy == admin;
-ensures stock.quantity
-     == \old(stock.quantity)
-        - target.quantity;
+ensures stock.quantity == \old(stock.quantity) - target.quantity;
 \end{verbatim}
-\end{tbox}\par\strut
-\end{column}
-\begin{column}{.54\textwidth}
-\begin{tbox}{RequestService.accept}
-\scriptsize
-\begin{verbatim}
-RequestEntity request = findById(id, admin);
-requireAdmin(admin);
-request.validateStatus(RequestStatusEnum.ACEITO);
-
-ItemEntity stock = request.getItem();
-boolean lowStockAlert = operationService.consumeItem(
-        request.getUser(), stock,
-        request.getQuantity());
-
-request.update(RequestStatusEnum.ACEITO,
-               adminComment, admin);
-return lowStockAlert;
-\end{verbatim}
-\end{tbox}\par\strut
-\end{column}
-\end{columns}
+\end{tbox}
 \small O administrador decide. O registro identifica quem pediu o material. A aprovação valida permissão e status antes de baixar o saldo. O OpenJML provou o contrato de \texttt{accept} e confirmou que a saída é alcançável.
 \note{Murilo, 60 s. O trecho é do caso normal. A aprovação rejeitada por falta de saldo deve deixar a solicitação pendente.}
 \end{frame}
 
 \begin{frame}[fragile]{Uma decisão final pode ser desfeita?}
-\begin{columns}[T,onlytextwidth]
-\begin{column}{.43\textwidth}
-\begin{tbox}{RequestEntity.java}
-\scriptsize
-\begin{verbatim}
-/*@ public constraint
-  @   \old(status)
-  @       != RequestStatusEnum.PENDENTE
-  @   ==> status == \old(status);
-  @*/
-\end{verbatim}
-\end{tbox}\par\strut
-\end{column}
-\begin{column}{.55\textwidth}
-\begin{tbox}{setStatus e validateStatus}
-\scriptsize
+\begin{tbox}{Código — RequestEntity.setStatus e validateStatus}
+\small
 \begin{verbatim}
 public void setStatus(RequestStatusEnum status) {
     if (this.status != status) {
@@ -284,15 +385,26 @@ public void setStatus(RequestStatusEnum status) {
 }
 
 public void validateStatus(RequestStatusEnum status) {
-    ...
+    if (this.status == status) {
+        throw new ModifyStatusException(...);
+    }
     if (this.status != RequestStatusEnum.PENDENTE) {
         throw new ModifyStatusException(...);
     }
 }
 \end{verbatim}
-\end{tbox}\par\strut
-\end{column}
-\end{columns}
+\end{tbox}
+\note{Murilo. Mostrar que toda troca de status passa por validateStatus.}
+\end{frame}
+
+\begin{frame}[fragile]{Uma decisão final pode ser desfeita?}
+\begin{tbox}{Anotação JML — RequestEntity.java}
+\begin{verbatim}
+/*@ public constraint \old(status) != RequestStatusEnum.PENDENTE
+  @                   ==> status == \old(status);
+  @*/
+\end{verbatim}
+\end{tbox}
 \begin{columns}[T,onlytextwidth]
 \begin{column}{.48\textwidth}
 \textbf{Antes da decisão}\\

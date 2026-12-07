@@ -185,8 +185,8 @@ public class OperationService {
       @   assignable \nothing;
       @   signals_only OperationErrorException;
       @*/
-    public RecordEntity toRegister(String name, int quantity, int minimumStockLevel, String type,
-                                   /*@ nullable @*/ Long assetCode, UserEntity user) {
+    public RecordEntity toRegister(/*@ nullable @*/ String name, int quantity, int minimumStockLevel,
+                                   /*@ nullable @*/ String type, /*@ nullable @*/ Long assetCode, UserEntity user) {
         RequestService.requireAdmin(user);
         // O item existente é alterado pela entidade: o ESC não aplica no chamador o frame de createItem sobre ele
         // (campos do item buscado) e o resto do método ficava inviável.

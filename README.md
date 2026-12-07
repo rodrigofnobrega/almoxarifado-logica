@@ -59,15 +59,22 @@ openjml --esc -progress --check-feasibility=exit -timeout=60 --timeout-method=12
 
 ### Outras execuções
 
-Checagem em tempo de execução (RAC) dos contratos das entidades e das exceções, rodando o `SelfCheck`:
+Para rodar o `SelfCheck` com RAC, use o OpenJML 21.0.29 e um JDK 21 para compilar as classes de apoio.
+No Linux, com SDKMAN inicializado e `openjml` no `PATH`, execute na raiz do projeto. O exemplo usa o
+JDK `21.0.2-open`. Para instalá-lo, use `sdk install java 21.0.2-open`. Se já tiver outro JDK 21,
+substitua o identificador abaixo pelo que aparece como instalado em `sdk list java`.
 
 ```sh
+OPENJML="$(dirname "$(readlink -f "$(command -v openjml)")")"
+JDK21="$(sdk home java 21.0.2-open)"
+"$JDK21/bin/javac" -version
+
 rm -rf out-rac
-openjml -rac --rac-missing-model-field-rep=skip-quiet -specspath specs -sourcepath src -d out-rac \
+"$OPENJML/openjml" -rac --rac-missing-model-field-rep=skip-quiet -specspath specs -sourcepath src -d out-rac \
   $(find src/almoxarifado/model src/almoxarifado/exception -name '*.java')
-javac --release 21 -cp out-rac:$OPENJML/jmlruntime.jar -d out-rac src/almoxarifado/model/Identifiable.java \
+"$JDK21/bin/javac" --release 21 -cp "out-rac:$OPENJML/jmlruntime.jar" -d out-rac src/almoxarifado/model/Identifiable.java \
   $(find src/almoxarifado/service src/almoxarifado/cli test -name '*.java')
-$OPENJML/jdk/bin/java -ea -cp out-rac:$OPENJML/jmlruntime.jar SelfCheck
+"$OPENJML/jdk/bin/java" -ea -cp "out-rac:$OPENJML/jmlruntime.jar" SelfCheck
 ```
 
 A saída esperada é `SelfCheck OK`. Os invariantes, o `initially` e a `constraint` das entidades são checados durante a
