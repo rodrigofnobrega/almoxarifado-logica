@@ -14,6 +14,7 @@ public class RecordEntity implements Identifiable {
     //@ public invariant quantity >= 0;
 
     /*@ public normal_behavior
+      @   requires id >= 1;
       @   requires quantity >= 0;
       @   ensures this.id == id && this.user == user && this.item == item;
       @   ensures this.quantity == quantity && this.operation == operation;

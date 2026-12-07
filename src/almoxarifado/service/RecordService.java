@@ -15,6 +15,8 @@ public class RecordService {
 
     // A lista só cresce (não há remoção), então os ids são sequenciais: o i-ésimo registro tem id i + 1.
     //@ public invariant nextId == records.size() + 1;
+    // Segue da linha de cima, mas o ESC não sabe que size() >= 0; os construtores das entidades exigem id >= 1.
+    //@ public invariant nextId >= 1;
     //@ public invariant (\forall int i; 0 <= i && i < records.size(); records.values[i] != null && records.values[i].id == i + 1);
     //@ public initially nextId == 1 && records.size() == 0;
     //@ public constraint nextId >= \old(nextId) && records.size() >= \old(records.size());

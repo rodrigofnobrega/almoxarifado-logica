@@ -19,6 +19,8 @@ public class RequestService {
 
     // A lista só cresce (não há remoção), então os ids são sequenciais: a i-ésima solicitação tem id i + 1.
     //@ public invariant nextId == requests.size() + 1;
+    // Segue da linha de cima, mas o ESC não sabe que size() >= 0; os construtores das entidades exigem id >= 1.
+    //@ public invariant nextId >= 1;
     //@ public invariant (\forall int i; 0 <= i && i < requests.size(); requests.values[i] != null && requests.values[i].id == i + 1);
     //@ public initially nextId == 1 && requests.size() == 0;
     //@ public constraint nextId >= \old(nextId) && requests.size() >= \old(requests.size());

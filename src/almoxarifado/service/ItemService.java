@@ -18,6 +18,8 @@ public class ItemService {
 
     // A lista só cresce (a exclusão é lógica), então os ids são sequenciais: o i-ésimo item tem id i + 1.
     //@ public invariant nextId == items.size() + 1;
+    // Segue da linha de cima, mas o ESC não sabe que size() >= 0; os construtores das entidades exigem id >= 1.
+    //@ public invariant nextId >= 1;
     //@ public invariant (\forall int i; 0 <= i && i < items.size(); items.values[i] != null && items.values[i].id == i + 1);
     //@ public initially nextId == 1 && items.size() == 0;
     //@ public constraint nextId >= \old(nextId) && items.size() >= \old(items.size());

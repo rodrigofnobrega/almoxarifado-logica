@@ -34,6 +34,7 @@ public class ItemEntity implements Identifiable {
     //@ public initially lastRecord == null;
 
     /*@ public normal_behavior
+      @   requires id >= 1;
       @   requires quantity >= 0 && minimumStockLevel >= 0;
       @   requires assetCode == null || assetCode.longValue() >= 0;
       @   ensures this.id == id && this.name == name && this.type == type;

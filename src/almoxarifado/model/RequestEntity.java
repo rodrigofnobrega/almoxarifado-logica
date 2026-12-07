@@ -22,6 +22,7 @@ public class RequestEntity implements Identifiable {
     //@ public constraint \old(status) != RequestStatusEnum.PENDENTE ==> status == \old(status);
 
     /*@ public normal_behavior
+      @   requires id >= 1;
       @   requires quantity > 0;
       @   requires status == RequestStatusEnum.PENDENTE;
       @   ensures this.id == id && this.status == status && this.description == description;
